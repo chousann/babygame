@@ -296,7 +296,8 @@ function setupDrag(el) {
   }
 
   /**
-   * 正确分类：纯垂直重力下落进入鱼缸（不自动导向）
+   * 正确分类：固定元素一路重力下落+弹跳，静止后才替换为缸内元素
+   * 全程用 style.top 屏幕坐标，不中途切换 DOM，速度完全连续
    */
   function dropIntoBottle(itemEl, bottle) {
     const body = bottle.querySelector('.bottle-body');
@@ -310,16 +311,14 @@ function setupDrag(el) {
     const sandH = 22;
 
     const startY = elRect.top;
-    const bowlTopY = bRect.top;
 
-    // 缸底落点（屏幕坐标）
+    // 最终落点（屏幕坐标）
     const existingCount = body.querySelectorAll('.bottle-item').length;
-    const landScreenY = bRect.bottom - sandH - ITEM_H - existingCount * (ITEM_H - 4);
+    const landY = bRect.bottom - sandH - ITEM_H - existingCount * (ITEM_H - 4);
 
     let y = startY;
     let vy = 0;
     let lastTime = null;
-    let converted = false;
 
     itemEl.style.transition = 'none';
 
@@ -331,31 +330,37 @@ function setupDrag(el) {
       vy += GRAVITY * dt;
       y += vy * dt;
 
-      // 到达缸口时，从固定拖拽元素转为缸内元素
-      if (!converted && y >= bowlTopY) {
-        converted = true;
-        itemEl.remove();
+      if (y >= landY) {
+        y = landY;
+        vy = -vy * BOUNCE_FACTOR;
 
-        const insideItem = document.createElement('div');
-        insideItem.className = 'bottle-item' + (itemEl.classList.contains('letter-item') ? ' letter-item' : '');
-        insideItem.textContent = itemEl.textContent;
-        body.insertBefore(insideItem, body.querySelector('.bottle-label'));
-
-        const insideY = y - bowlTopY;
-        insideItem.style.transform = `translateY(${insideY}px)`;
-
-        gravityFallInside(insideItem, body, bottle, bRect, landScreenY, bowlTopY, insideY, vy, GRAVITY, BOUNCE_FACTOR, SETTLE_THRESHOLD);
-        return;
+        if (Math.abs(vy) < SETTLE_THRESHOLD) {
+          // 静止了 → 一次性替换为缸内元素
+          itemEl.style.top = landY + 'px';
+          convertToInsideItem(itemEl, body, bottle, bRect);
+          return;
+        }
       }
 
       itemEl.style.top = y + 'px';
-
-      if (y < bowlTopY) {
-        requestAnimationFrame(frame);
-      }
+      requestAnimationFrame(frame);
     }
 
     requestAnimationFrame(frame);
+  }
+
+  /**
+   * 固定元素静止后，替换为缸内 flex 元素（视觉位置不变）
+   */
+  function convertToInsideItem(itemEl, body, bottle, bRect) {
+    itemEl.remove();
+
+    const insideItem = document.createElement('div');
+    insideItem.className = 'bottle-item' + (itemEl.classList.contains('letter-item') ? ' letter-item' : '');
+    insideItem.textContent = itemEl.textContent;
+    body.insertBefore(insideItem, body.querySelector('.bottle-label'));
+
+    onSettled(body, bottle, bRect);
   }
 
   /**
@@ -458,43 +463,6 @@ function setupDrag(el) {
       }
 
       itemEl.style.top = y + 'px';
-      requestAnimationFrame(frame);
-    }
-
-    requestAnimationFrame(frame);
-  }
-
-  /**
-   * 缸内阶段：继续重力下落 + 弹跳（速度从缸外阶段延续，无缝衔接）
-   */
-  function gravityFallInside(itemEl, body, bottle, bRect, landScreenY, bowlTopY, currentInsideY, currentVy, GRAVITY, BOUNCE_FACTOR, SETTLE_THRESHOLD) {
-    const bottomInsideY = landScreenY - bowlTopY;
-
-    let y = currentInsideY;
-    let v = currentVy;
-    let lastTime = null;
-
-    function frame(timestamp) {
-      if (lastTime === null) lastTime = timestamp;
-      const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
-      lastTime = timestamp;
-
-      v += GRAVITY * dt;
-      y += v * dt;
-
-      if (y >= bottomInsideY) {
-        y = bottomInsideY;
-        v = -v * BOUNCE_FACTOR;
-
-        if (Math.abs(v) < SETTLE_THRESHOLD) {
-          itemEl.style.transform = `translateY(${bottomInsideY}px)`;
-          itemEl.classList.add('settled');
-          onSettled(body, bottle, bRect);
-          return;
-        }
-      }
-
-      itemEl.style.transform = `translateY(${y}px)`;
       requestAnimationFrame(frame);
     }
 
