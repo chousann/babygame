@@ -349,6 +349,29 @@ export function playCount() {
   playTone(440, 0.1, 'sine', 0.2);
 }
 
+/** 消消乐连击音效 — combo 越高音越高，模拟消除类游戏的递进快感 */
+export function playComboHit(combo) {
+  const level = Math.min(combo || 1, 8);
+  // 每级音高递增一个全音阶
+  const baseFreq = 523 * Math.pow(2, (level - 1) / 6); // 从 C5 逐级升高
+  const freq2 = baseFreq * 1.25;
+  const freq3 = baseFreq * 1.5;
+
+  // combo ≥ 4 加和声音
+  if (level >= 4) {
+    playToneSequence([
+      { freq: baseFreq, dur: 0.1, type: 'sine', vol: 0.25 },
+      { freq: freq2, dur: 0.1, type: 'sine', vol: 0.2 },
+      { freq: freq3, dur: 0.15, type: 'sine', vol: 0.2 },
+    ], 0.06);
+  } else {
+    playToneSequence([
+      { freq: baseFreq, dur: 0.12, type: 'sine', vol: 0.25 },
+      { freq: freq2, dur: 0.15, type: 'sine', vol: 0.2 },
+    ], 0.08);
+  }
+}
+
 /** 难度切换 — 上升音阶 */
 export function playLevelUp() {
   playToneSequence([

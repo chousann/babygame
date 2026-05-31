@@ -470,9 +470,10 @@ function setupDrag(el) {
   }
 
   function onSettled(body, bottle, bRect) {
-    // 播放音效
+    // 消消乐递进音效
+    const combo = addCombo();
     audio.playDrop();
-    setTimeout(() => audio.playSuccess(), 80);
+    setTimeout(() => audio.playComboHit(combo), 60);
 
     // 鱼缸弹跳
     bottle.classList.add('bounce');
@@ -481,7 +482,6 @@ function setupDrag(el) {
     burstParticles(bRect.left + bRect.width / 2, bRect.bottom - 30, 8);
 
     addStar(currentLevel === 'genius' ? 2 : 1);
-    addCombo();
 
     sortedCount++;
 
