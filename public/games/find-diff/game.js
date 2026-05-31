@@ -3,12 +3,13 @@ import { shake, showCelebration, vanish, burstParticles, staggerPopIn } from '..
 import { shuffle, randomInt, randomChoice } from '../../core/utils.js';
 import { getLevelConfig } from '../../core/difficulty.js';
 import { renderShell, setGameArea, addStar, addCombo, resetCombo, getStars, getMaxCombo, resetSession } from '../../core/game-shell.js';
-import { ANIMAL_GROUPS, SUBTLE_DIFFS, LEVEL_CONFIGS } from './data.js';
+import { ANIMAL_GROUPS, SUBTLE_DIFFS, LETTER_GROUPS, LETTER_SUBTLE_DIFFS, LEVEL_CONFIGS } from './data.js';
 
 const shell = document.getElementById('shell');
 const gameArea = document.getElementById('game-area');
 
 let currentLevel = 'baby';
+let mode = 'emoji'; // 'emoji' | 'letter'
 let round = 0;
 let totalRounds = 0;
 
@@ -60,8 +61,32 @@ function renderRound() {
   instruction.textContent = '找到不同的那个！';
   gameArea.appendChild(instruction);
 
+  // 右上角模式切换按钮
+  const modeBtn = document.createElement('button');
+  modeBtn.className = 'mode-toggle';
+  modeBtn.textContent = mode === 'emoji' ? '🔤 字母' : '🍎 物品';
+  modeBtn.addEventListener('click', () => {
+    mode = mode === 'emoji' ? 'letter' : 'emoji';
+    audio.playClick();
+    resetSession();
+    startGame();
+  });
+  gameArea.appendChild(modeBtn);
+
   let mainEmoji, diffEmoji;
-  if (config.subtle && Math.random() > 0.4) {
+  const isLetterMode = mode === 'letter';
+
+  if (isLetterMode) {
+    if (config.subtle && Math.random() > 0.4) {
+      const pair = randomChoice(LETTER_SUBTLE_DIFFS);
+      mainEmoji = pair.main;
+      diffEmoji = pair.diff;
+    } else {
+      const group = randomChoice(LETTER_GROUPS);
+      mainEmoji = group.main;
+      diffEmoji = randomChoice(group.diffs);
+    }
+  } else if (config.subtle && Math.random() > 0.4) {
     const pair = randomChoice(SUBTLE_DIFFS);
     mainEmoji = pair.main;
     diffEmoji = pair.diff;
@@ -82,7 +107,7 @@ function renderRound() {
 
   for (let i = 0; i < total; i++) {
     const cell = document.createElement('div');
-    cell.className = 'find-diff-cell';
+    cell.className = 'find-diff-cell' + (isLetterMode ? ' letter-item' : '');
     const isDiff = i === diffIndex;
     cell.textContent = isDiff ? diffEmoji : mainEmoji;
 

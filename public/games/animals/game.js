@@ -3,12 +3,13 @@ import { shake, showCelebration, burstParticles, staggerPopIn } from '../../core
 import { shuffle, randomPick } from '../../core/utils.js';
 import { getLevelConfig } from '../../core/difficulty.js';
 import { renderShell, setGameArea, addStar, addCombo, resetCombo, getStars, getMaxCombo, resetSession } from '../../core/game-shell.js';
-import { ANIMALS, LEVEL_CONFIGS } from './data.js';
+import { ANIMALS, LETTERS, LEVEL_CONFIGS } from './data.js';
 
 const shell = document.getElementById('shell');
 const gameArea = document.getElementById('game-area');
 
 let currentLevel = 'baby';
+let mode = 'emoji'; // 'emoji' | 'letter'
 let flippedCards = [];
 let matchedCount = 0;
 let totalPairs = 0;
@@ -30,6 +31,10 @@ renderShell(shell, {
 setGameArea(gameArea);
 startGame();
 
+function getPool() {
+  return mode === 'letter' ? LETTERS : ANIMALS;
+}
+
 function startGame() {
   const config = getLevelConfig(currentLevel, LEVEL_CONFIGS);
   totalPairs = config.pairs;
@@ -42,7 +47,20 @@ function startGame() {
 function renderCards(config) {
   gameArea.innerHTML = '';
 
-  const selected = randomPick(ANIMALS, config.pairs);
+  // 右上角模式切换按钮
+  const modeBtn = document.createElement('button');
+  modeBtn.className = 'mode-toggle';
+  modeBtn.textContent = mode === 'emoji' ? '🔤 字母' : '🍎 物品';
+  modeBtn.addEventListener('click', () => {
+    mode = mode === 'emoji' ? 'letter' : 'emoji';
+    audio.playClick();
+    resetSession();
+    startGame();
+  });
+  gameArea.appendChild(modeBtn);
+
+  const pool = getPool();
+  const selected = randomPick(pool, config.pairs);
   const cards = shuffle([...selected, ...selected]);
 
   const grid = document.createElement('div');
@@ -59,8 +77,8 @@ function renderCards(config) {
     card.dataset.name = animal.name;
     card.innerHTML = `
       <div class="card-inner">
-        <div class="card-front">❓</div>
-        <div class="card-back">${animal.emoji}</div>
+        <div class="card-front">${animal.isLetter ? '<span class="letter-item">?</span>' : '❓'}</div>
+        <div class="card-back">${animal.isLetter ? `<span class="letter-item">${animal.emoji}</span>` : animal.emoji}</div>
       </div>
     `;
 

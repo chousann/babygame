@@ -11,6 +11,11 @@ export const ANIMALS = [
   { id: 'pig',    emoji: '🐷', name: '小猪' },
 ];
 
+// 字母模式：26 个大写字母
+export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch => ({
+  id: ch, emoji: ch, name: ch, isLetter: true,
+}));
+
 export const LEVEL_CONFIGS = {
   baby: {
     pairs: 3,

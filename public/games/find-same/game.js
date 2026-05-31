@@ -3,12 +3,13 @@ import { shake, showCelebration, popIn, staggerPopIn, burstParticles, starTrail 
 import { shuffle, randomPick, randomInt } from '../../core/utils.js';
 import { getLevelConfig } from '../../core/difficulty.js';
 import { renderShell, setGameArea, addStar, addCombo, resetCombo, getStars, getMaxCombo, resetSession } from '../../core/game-shell.js';
-import { ANIMALS, POSES, LEVEL_CONFIGS } from './data.js';
+import { ANIMALS, LETTERS, POSES, LEVEL_CONFIGS } from './data.js';
 
 const shell = document.getElementById('shell');
 const gameArea = document.getElementById('game-area');
 
 let currentLevel = 'baby';
+let mode = 'emoji'; // 'emoji' | 'letter'
 let round = 0;
 let totalRounds = 0;
 
@@ -50,11 +51,12 @@ function renderRound() {
   const config = getLevelConfig(currentLevel, LEVEL_CONFIGS);
   gameArea.innerHTML = '';
 
-  const pool = ANIMALS.slice(0, config.animalPool);
+  const isLetterMode = mode === 'letter';
+  const pool = isLetterMode ? LETTERS.slice(0, config.animalPool) : ANIMALS.slice(0, config.animalPool);
   const target = pool[randomInt(0, pool.length - 1)];
   const sceneCount = config.sceneCount;
   const cols = sceneCount <= 3 ? 3 : sceneCount <= 5 ? 3 : 4;
-  const poses = POSES.slice(0, config.poseCount);
+  const poses = isLetterMode ? ['', 'transform: rotate(15deg);', 'transform: scaleX(-1);'] : POSES.slice(0, config.poseCount);
   const emptyIndex = randomInt(0, sceneCount - 1);
 
   const info = document.createElement('div');
@@ -62,22 +64,35 @@ function renderRound() {
   info.textContent = `第 ${round} / ${totalRounds} 题`;
   gameArea.appendChild(info);
 
+  // 右上角模式切换按钮
+  const modeBtn = document.createElement('button');
+  modeBtn.className = 'mode-toggle';
+  modeBtn.textContent = mode === 'emoji' ? '🔤 字母' : '🍎 物品';
+  modeBtn.addEventListener('click', () => {
+    mode = mode === 'emoji' ? 'letter' : 'emoji';
+    audio.playClick();
+    resetSession();
+    startGame();
+  });
+  gameArea.appendChild(modeBtn);
+
   const scene = document.createElement('div');
   scene.className = 'find-same-scene';
   scene.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
 
   const animEls = [];
+  const letterClass = isLetterMode ? ' letter-item' : '';
 
   for (let i = 0; i < sceneCount; i++) {
     const cell = document.createElement('div');
     if (i === emptyIndex) {
       cell.className = 'find-same-cell empty animate-breathe';
       cell.dataset.slot = 'true';
-      cell.innerHTML = `<span class="hint">${target.emoji}</span>`;
+      cell.innerHTML = `<span class="hint${letterClass}">${target.emoji}</span>`;
     } else {
       cell.className = 'find-same-cell';
       const pose = poses[randomInt(0, poses.length - 1)];
-      cell.innerHTML = `<span style="${pose}">${target.emoji}</span>`;
+      cell.innerHTML = `<span class="${letterClass.trim()}" style="${pose}">${target.emoji}</span>`;
     }
     scene.appendChild(cell);
     animEls.push(cell);
@@ -92,7 +107,7 @@ function renderRound() {
 
   options.forEach(animal => {
     const opt = document.createElement('div');
-    opt.className = 'find-same-option';
+    opt.className = 'find-same-option' + letterClass;
     opt.textContent = animal.emoji;
     opt.dataset.animalId = animal.id;
     setupDrag(opt, target.id);

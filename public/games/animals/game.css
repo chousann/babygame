@@ -93,3 +93,40 @@
   .card { max-width: 100px; }
   .card-back { font-size: 52px; }
 }
+
+/* 让 #game-area 作为定位基准 */
+#game-area { position: relative; }
+
+/* === 右上角模式切换按钮 === */
+.mode-toggle {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 10;
+  background: white;
+  border: 2px solid rgba(78, 205, 196, 0.5);
+  border-radius: 20px;
+  padding: 4px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font-main);
+  color: #4ECDC4;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  touch-action: manipulation;
+}
+.mode-toggle:active { transform: scale(0.95); }
+
+/* === 字母模式样式 === */
+.card-back .letter-item,
+.card-front .letter-item {
+  font-size: 42px;
+  font-weight: 800;
+  font-family: 'Nunito', sans-serif;
+  color: var(--color-primary);
+}
+@media (min-width: 400px) {
+  .card-back .letter-item,
+  .card-front .letter-item { font-size: 48px; }
+}

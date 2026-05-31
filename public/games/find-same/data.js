@@ -11,6 +11,11 @@ export const ANIMALS = [
   { id: 'monkey',  emoji: '🐵', name: '猴子' },
 ];
 
+// 字母模式：26 个大写字母
+export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch => ({
+  id: ch, emoji: ch, name: ch, isLetter: true,
+}));
+
 // CSS变换生成不同"姿态"
 export const POSES = [
   '',                                    // 原样
