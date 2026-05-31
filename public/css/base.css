@@ -59,7 +59,8 @@ body {
 /* 明确需要拖拽的元素完全接管触摸 */
 .find-same-option,
 .shape-item,
-.card {
+.card,
+.sort-item {
   touch-action: none;
 }
 

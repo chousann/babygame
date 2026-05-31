@@ -6,11 +6,11 @@ body > #shell + #game-area {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: center;
+  justify-content: flex-start;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  padding: 4px 0;
+  padding: 0;
   left: 0;
   right: 0;
 }
