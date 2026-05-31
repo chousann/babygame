@@ -12,20 +12,33 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px 16px;
+      padding: 32px 16px 80px;
+      position: relative;
+      z-index: 1;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
     }
 
     .home-title {
-      font-size: 36px;
+      font-size: 40px;
       font-weight: 900;
-      color: var(--color-primary);
+      background: linear-gradient(135deg, var(--color-primary), var(--color-purple), var(--color-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
       text-align: center;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+      animation: bounce 2s ease-in-out infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
     }
 
     .home-subtitle {
       font-size: 16px;
-      color: #999;
+      color: #aaa;
       margin-bottom: 32px;
       text-align: center;
     }
@@ -59,15 +72,33 @@
       justify-content: center;
       transition: transform 0.15s;
       min-height: 160px;
+      position: relative;
+      overflow: hidden;
     }
 
-    .game-tile:active {
-      transform: scale(0.95);
+    .game-tile::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
     }
+
+    .game-tile:hover::before { opacity: 1; }
+    .game-tile:active { transform: scale(0.95); }
 
     .game-tile-icon {
       font-size: 56px;
       margin-bottom: 12px;
+      transition: transform 0.3s;
+    }
+
+    .game-tile:active .game-tile-icon {
+      transform: scale(1.15) rotate(-5deg);
     }
 
     .game-tile-name {
@@ -115,14 +146,8 @@
       transition: transform 0.15s;
     }
 
-    .audio-controls button:active {
-      transform: scale(0.9);
-    }
-
-    .audio-controls button.off {
-      background: #f0f0f0;
-      opacity: 0.6;
-    }
+    .audio-controls button:active { transform: scale(0.9); }
+    .audio-controls button.off { background: #f0f0f0; opacity: 0.6; }
   </style>
 </head>
 <body>
@@ -132,7 +157,6 @@
     <div class="games-grid" id="games-grid"></div>
   </div>
 
-  <!-- 音效控制 -->
   <div class="audio-controls">
     <button id="btn-bgm" aria-label="背景音乐开关">🔊</button>
     <button id="btn-sfx" aria-label="音效开关">🎵</button>
@@ -144,20 +168,57 @@
 
     const grid = document.getElementById('games-grid');
 
+    // 游戏卡片渐变色
+    const tileGradients = [
+      'linear-gradient(135deg, #fff0f0, #fff)',
+      'linear-gradient(135deg, #f0fffe, #fff)',
+      'linear-gradient(135deg, #fffef0, #fff)',
+      'linear-gradient(135deg, #f8f0ff, #fff)',
+      'linear-gradient(135deg, #f0f4ff, #fff)',
+    ];
+
     GAMES.forEach((game, i) => {
       const tile = document.createElement('a');
       tile.className = 'game-tile';
       tile.href = game.path;
+      tile.style.background = tileGradients[i % tileGradients.length];
+      tile.style.opacity = '0';
+      tile.style.transform = 'scale(0)';
       tile.innerHTML = `
         <div class="game-tile-icon">${game.icon}</div>
         <div class="game-tile-name">${game.name}</div>
       `;
       tile.addEventListener('click', () => {
         audio.init();
-        audio.stopBGM(); // 离开主页时停止主页BGM，游戏页面会自己启动
+        audio.stopBGM();
       });
+
       grid.appendChild(tile);
+
+      // 逐个弹出
+      setTimeout(() => {
+        tile.style.transition = 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        tile.style.opacity = '1';
+        tile.style.transform = 'scale(1)';
+      }, i * 100 + 200);
     });
+
+    // 背景气泡
+    const colors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#CC5DE8', '#339AF0', '#FF922B', '#51CF66'];
+    for (let i = 0; i < 12; i++) {
+      const bubble = document.createElement('div');
+      bubble.className = 'bg-bubble';
+      const size = 15 + Math.random() * 45;
+      bubble.style.cssText = `
+        width: ${size}px;
+        height: ${size}px;
+        left: ${Math.random() * 100}%;
+        background: ${colors[Math.floor(Math.random() * colors.length)]};
+        animation-duration: ${8 + Math.random() * 12}s;
+        animation-delay: ${Math.random() * 5}s;
+      `;
+      document.body.appendChild(bubble);
+    }
 
     // 音效控制
     const btnBgm = document.getElementById('btn-bgm');
@@ -185,7 +246,7 @@
       updateSfxBtn();
     });
 
-    // 首次点击页面任意位置启动 BGM
+    // 首次点击启动 BGM
     let bgmStarted = false;
     document.body.addEventListener('click', () => {
       if (!bgmStarted) {
@@ -197,9 +258,15 @@
       }
     }, { once: false });
 
-    // 初始化按钮状态
     updateBgmBtn();
     updateSfxBtn();
+
+    // 禁止双指缩放
+    const pinchGuard = (e) => {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    };
+    document.addEventListener('touchstart', pinchGuard, { passive: false });
+    document.addEventListener('touchmove', pinchGuard, { passive: false });
   </script>
 </body>
 </html>

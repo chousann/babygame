@@ -3,22 +3,36 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 10px 16px;
   background: white;
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
   position: sticky;
   top: 0;
   z-index: 100;
+  flex-shrink: 0;
+}
+
+/* === 游戏页面布局（防抖动） === */
+body > #shell + #game-area {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
 }
 
 .btn-back {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: 50%;
   background: var(--color-primary);
   color: white;
-  font-size: 24px;
+  font-size: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -26,38 +40,44 @@
   transition: transform 0.15s;
 }
 
-.btn-back:active {
-  transform: scale(0.9);
+.btn-back:active { transform: scale(0.9); }
+
+.game-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* === 星星计数器 === */
+.star-counter {
+  font-size: 16px;
+  font-weight: 800;
+  color: #FF922B;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  white-space: nowrap;
 }
 
 /* === 音效控制按钮 === */
 .btn-audio {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 2px solid #e8dcc8;
   border-radius: 50%;
   background: #fef9ef;
-  font-size: 22px;
+  font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s, background 0.2s;
+  transition: transform 0.15s;
 }
 
-.btn-audio:active {
-  transform: scale(0.9);
-}
-
-.btn-audio.off {
-  background: #f0f0f0;
-  opacity: 0.6;
-}
-
-.game-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--color-primary);
-}
+.btn-audio:active { transform: scale(0.9); }
 
 /* === 难度选择栏 === */
 .difficulty-bar {
@@ -90,9 +110,7 @@
   box-shadow: 0 0 0 3px rgba(81, 207, 102, 0.3);
 }
 
-.difficulty-btn:active {
-  transform: scale(0.9);
-}
+.difficulty-btn:active { transform: scale(0.9); }
 
 .difficulty-label {
   font-size: 10px;
@@ -105,6 +123,26 @@
 .difficulty-btn.active .difficulty-label {
   color: var(--color-success);
   font-weight: 700;
+}
+
+/* === 连击显示 === */
+.combo-display {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 900;
+  color: var(--color-orange);
+  text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  z-index: 50;
+  animation: comboPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 0.3s, transform 0.3s;
+  white-space: nowrap;
+}
+
+@keyframes comboPop {
+  0% { transform: translateX(-50%) scale(0); }
+  100% { transform: translateX(-50%) scale(1); }
 }
 
 /* === 庆祝遮罩 === */
@@ -126,7 +164,7 @@
 .celebration-content {
   background: white;
   border-radius: var(--radius-card);
-  padding: 40px 30px;
+  padding: 36px 28px;
   text-align: center;
   box-shadow: 0 8px 32px rgba(0,0,0,0.2);
   animation: bounceIn 0.5s ease;
@@ -134,40 +172,27 @@
   width: 90%;
 }
 
-.celebration-emoji {
-  font-size: 64px;
-  margin-bottom: 16px;
-}
-
-.celebration-text {
-  font-size: 28px;
-  font-weight: 900;
-  color: var(--color-primary);
-  margin-bottom: 24px;
-}
+.celebration-emoji { font-size: 60px; margin-bottom: 12px; }
+.celebration-text { font-size: 26px; font-weight: 900; color: var(--color-primary); margin-bottom: 16px; }
 
 .btn-continue {
   background: var(--color-success);
   color: white;
   border: none;
   border-radius: var(--radius-button);
-  padding: 16px 40px;
-  font-size: 20px;
+  padding: 14px 36px;
+  font-size: 18px;
   font-weight: 700;
   font-family: var(--font-main);
   box-shadow: var(--shadow-button);
+  margin-top: 8px;
   transition: transform 0.15s;
 }
 
-.btn-continue:active {
-  transform: scale(0.95);
-}
+.btn-continue:active { transform: scale(0.95); }
 
-/* === 动画 === */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
+/* === 动画关键帧 === */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 @keyframes bounceIn {
   0% { transform: scale(0.3); opacity: 0; }
@@ -211,8 +236,35 @@
   100% { transform: scale(0) rotate(180deg); opacity: 0; }
 }
 
+@keyframes rippleExpand {
+  0% { transform: scale(0); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes bubbleRise {
+  0% { transform: translateY(0) scale(1); opacity: 0.3; }
+  100% { transform: translateY(-200px) scale(0.5); opacity: 0; }
+}
+
+@keyframes starFade {
+  0% { transform: scale(1) translateY(0); opacity: 1; }
+  100% { transform: scale(0) translateY(-30px); opacity: 0; }
+}
+
+@keyframes breathe {
+  0%, 100% { border-color: #ccc; box-shadow: 0 0 0 0 rgba(255,107,107,0); }
+  50% { border-color: var(--color-primary); box-shadow: 0 0 12px 4px rgba(255,107,107,0.2); }
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(81,207,102,0.3); }
+  50% { box-shadow: 0 0 20px 8px rgba(81,207,102,0.5); }
+}
+
 .animate-bounce { animation: bounce 0.4s ease; }
 .animate-shake { animation: shake 0.4s ease; }
 .animate-pulse { animation: pulse 0.4s ease; }
 .animate-pop-in { animation: popIn 0.3s ease forwards; }
 .animate-vanish { animation: vanish 0.4s ease forwards; }
+.animate-breathe { animation: breathe 1.5s ease-in-out infinite; }
+.animate-glow { animation: glow 1.2s ease-in-out infinite; }

@@ -1,8 +1,8 @@
 import * as audio from '../../core/audio.js';
-import { shake, showCelebration } from '../../core/animations.js';
+import { shake, showCelebration, burstParticles, staggerPopIn } from '../../core/animations.js';
 import { shuffle, randomPick } from '../../core/utils.js';
 import { getLevelConfig } from '../../core/difficulty.js';
-import { renderShell } from '../../core/game-shell.js';
+import { renderShell, setGameArea, addStar, addCombo, resetCombo, getStars, getMaxCombo, resetSession } from '../../core/game-shell.js';
 import { ANIMALS, LEVEL_CONFIGS } from './data.js';
 
 const shell = document.getElementById('shell');
@@ -21,10 +21,12 @@ renderShell(shell, {
   title: '🦁 动物配对',
   onDifficultyChange: (level) => {
     currentLevel = level;
+    resetSession();
     startGame();
   },
 });
 
+setGameArea(gameArea);
 startGame();
 
 function startGame() {
@@ -46,11 +48,14 @@ function renderCards(config) {
   grid.className = 'animals-grid';
   grid.style.gridTemplateColumns = `repeat(${config.cols}, 1fr)`;
 
+  const cardEls = [];
+
   cards.forEach((animal, index) => {
     const card = document.createElement('div');
     card.className = 'card';
     card.dataset.id = animal.id;
     card.dataset.index = index;
+    card.dataset.name = animal.name;
     card.innerHTML = `
       <div class="card-inner">
         <div class="card-front">❓</div>
@@ -60,9 +65,13 @@ function renderCards(config) {
 
     card.addEventListener('click', () => flipCard(card, config));
     grid.appendChild(card);
+    cardEls.push(card);
   });
 
   gameArea.appendChild(grid);
+
+  // 逐个弹出动画
+  staggerPopIn(cardEls, 60);
 }
 
 function flipCard(card, config) {
@@ -71,7 +80,7 @@ function flipCard(card, config) {
   if (card.classList.contains('matched')) return;
   if (flippedCards.length >= 2) return;
 
-  audio.playPop();
+  audio.playFlip();
   card.classList.add('flipped');
   flippedCards.push(card);
 
@@ -90,13 +99,30 @@ function checkMatch(config) {
       audio.playMatch();
       card1.classList.add('matched');
       card2.classList.add('matched');
+
+      // 粒子爆发
+      burstParticles(
+        card1.getBoundingClientRect().left + 40,
+        card1.getBoundingClientRect().top + 50, 8
+      );
+      burstParticles(
+        card2.getBoundingClientRect().left + 40,
+        card2.getBoundingClientRect().top + 50, 8
+      );
+
       matchedCount++;
+      addStar(currentLevel === 'genius' ? 2 : 1);
+      addCombo();
+
       flippedCards = [];
       isLocked = false;
 
       if (matchedCount === totalPairs) {
         setTimeout(() => {
-          showCelebration(null, () => startGame());
+          showCelebration(null, () => { resetSession(); startGame(); }, {
+            stars: getStars(),
+            maxCombo: getMaxCombo(),
+          });
         }, 600);
       }
     }, 300);
@@ -106,11 +132,7 @@ function checkMatch(config) {
       audio.playTryAgain();
       shake(card1);
       shake(card2);
-
-      // 宝宝模式：翻错后短暂提示全部卡片
-      if (config.showHint) {
-        flashAllCards(config);
-      }
+      resetCombo();
 
       setTimeout(() => {
         card1.classList.remove('flipped');
@@ -120,16 +142,4 @@ function checkMatch(config) {
       }, config.flipWait);
     }, 500);
   }
-}
-
-function flashAllCards(config) {
-  const allCards = gameArea.querySelectorAll('.card:not(.matched)');
-  allCards.forEach(c => c.classList.add('flipped'));
-  setTimeout(() => {
-    allCards.forEach(c => {
-      if (!flippedCards.includes(c)) {
-        c.classList.remove('flipped');
-      }
-    });
-  }, 600);
 }

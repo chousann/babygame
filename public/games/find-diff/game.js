@@ -1,8 +1,8 @@
 import * as audio from '../../core/audio.js';
-import { shake, showCelebration, vanish } from '../../core/animations.js';
+import { shake, showCelebration, vanish, burstParticles, staggerPopIn } from '../../core/animations.js';
 import { shuffle, randomInt, randomChoice } from '../../core/utils.js';
 import { getLevelConfig } from '../../core/difficulty.js';
-import { renderShell } from '../../core/game-shell.js';
+import { renderShell, setGameArea, addStar, addCombo, resetCombo, getStars, getMaxCombo, resetSession } from '../../core/game-shell.js';
 import { ANIMAL_GROUPS, SUBTLE_DIFFS, LEVEL_CONFIGS } from './data.js';
 
 const shell = document.getElementById('shell');
@@ -19,10 +19,12 @@ renderShell(shell, {
   title: '🕵️ 找不同',
   onDifficultyChange: (level) => {
     currentLevel = level;
+    resetSession();
     startGame();
   },
 });
 
+setGameArea(gameArea);
 startGame();
 
 function startGame() {
@@ -34,7 +36,10 @@ function startGame() {
 
 function nextRound() {
   if (round >= totalRounds) {
-    showCelebration(null, () => startGame());
+    showCelebration(null, () => { resetSession(); startGame(); }, {
+      stars: getStars(),
+      maxCombo: getMaxCombo(),
+    });
     return;
   }
   round++;
@@ -55,10 +60,8 @@ function renderRound() {
   instruction.textContent = '找到不同的那个！';
   gameArea.appendChild(instruction);
 
-  // 选择动物组
   let mainEmoji, diffEmoji;
   if (config.subtle && Math.random() > 0.4) {
-    // 细微差异模式
     const pair = randomChoice(SUBTLE_DIFFS);
     mainEmoji = pair.main;
     diffEmoji = pair.diff;
@@ -68,13 +71,14 @@ function renderRound() {
     diffEmoji = randomChoice(group.diffs);
   }
 
-  // 随机放置不同的动物
   const total = config.gridCols * config.gridRows;
   const diffIndex = randomInt(0, total - 1);
 
   const grid = document.createElement('div');
   grid.className = 'find-diff-grid';
   grid.style.gridTemplateColumns = `repeat(${config.gridCols}, 1fr)`;
+
+  const animEls = [];
 
   for (let i = 0; i < total; i++) {
     const cell = document.createElement('div');
@@ -87,18 +91,41 @@ function renderRound() {
       if (isDiff) {
         cell.dataset.done = 'true';
         cell.classList.add('correct');
+
+        // 爆炸粒子
+        const rect = cell.getBoundingClientRect();
+        burstParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, 16);
+
         audio.playSuccess();
+        addStar(currentLevel === 'genius' ? 2 : 1);
+        addCombo();
+
         vanish(cell).then(() => {
           setTimeout(() => nextRound(), 500);
         });
       } else {
         audio.playTryAgain();
         shake(cell);
+        resetCombo();
       }
     });
 
     grid.appendChild(cell);
+    animEls.push(cell);
   }
 
   gameArea.appendChild(grid);
+
+  // 逐个弹出
+  staggerPopIn(animEls, 60);
+
+  // 宝宝模式提示：3秒后不同的动物轻微晃动
+  if (currentLevel === 'baby') {
+    setTimeout(() => {
+      const diffCell = grid.children[diffIndex];
+      if (diffCell && !diffCell.dataset.done) {
+        shake(diffCell);
+      }
+    }, 3000);
+  }
 }

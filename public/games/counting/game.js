@@ -1,8 +1,8 @@
 import * as audio from '../../core/audio.js';
-import { showCelebration, bounce } from '../../core/animations.js';
+import { showCelebration, bounce, burstParticles, staggerPopIn } from '../../core/animations.js';
 import { shuffle, randomInt, randomChoice, randomPick } from '../../core/utils.js';
 import { getLevelConfig } from '../../core/difficulty.js';
-import { renderShell } from '../../core/game-shell.js';
+import { renderShell, setGameArea, addStar, addCombo, resetCombo, getStars, getMaxCombo, resetSession } from '../../core/game-shell.js';
 import { COUNTING_OBJECTS, ENCOURAGEMENTS, LEVEL_CONFIGS } from './data.js';
 
 const shell = document.getElementById('shell');
@@ -19,10 +19,12 @@ renderShell(shell, {
   title: '🔢 数数游戏',
   onDifficultyChange: (level) => {
     currentLevel = level;
+    resetSession();
     startGame();
   },
 });
 
+setGameArea(gameArea);
 startGame();
 
 function startGame() {
@@ -34,7 +36,10 @@ function startGame() {
 
 function nextRound() {
   if (round >= totalRounds) {
-    showCelebration(null, () => startGame());
+    showCelebration(null, () => { resetSession(); startGame(); }, {
+      stars: getStars(),
+      maxCombo: getMaxCombo(),
+    });
     return;
   }
   round++;
@@ -50,13 +55,9 @@ function renderRound() {
   info.textContent = `第 ${round} / ${totalRounds} 题`;
   gameArea.appendChild(info);
 
-  // 选目标数量
   const targetNumber = randomInt(1, config.maxNumber);
-
-  // 选 emoji
   const mainEmoji = randomChoice(COUNTING_OBJECTS);
 
-  // 小天才模式：混合emoji，数指定种类
   let targetEmoji = mainEmoji;
   let items = [];
   if (config.mixedEmoji && targetNumber >= 2) {
@@ -73,74 +74,98 @@ function renderRound() {
     gameArea.appendChild(targetInfo);
   } else {
     items = Array(targetNumber).fill(mainEmoji);
-
     const question = document.createElement('div');
     question.className = 'counting-question';
     question.textContent = '数一数，有几个？';
     gameArea.appendChild(question);
   }
 
-  // 显示物品
+  // 显示物品区域
   const display = document.createElement('div');
   display.className = config.scattered ? 'counting-display' : 'counting-row';
+  display.id = 'counting-display';
   gameArea.appendChild(display);
 
-  if (config.scattered) {
-    // 随机散落
-    items.forEach((emoji, i) => {
-      const item = document.createElement('div');
-      item.className = 'counting-item';
-      item.textContent = emoji;
-      item.style.left = randomInt(10, 75) + '%';
-      item.style.top = randomInt(10, 65) + '%';
-      display.appendChild(item);
-      setTimeout(() => {
-        item.classList.add('show');
-        audio.playCount();
-      }, i * 300 + 200);
-    });
-  } else {
-    // 整齐排列
-    items.forEach((emoji, i) => {
-      const item = document.createElement('div');
-      item.className = 'counting-item';
-      item.textContent = emoji;
-      display.appendChild(item);
-      setTimeout(() => {
-        item.classList.add('show');
-        audio.playCount();
-      }, i * 300 + 200);
-    });
-  }
+  // 数字标签（逐个浮现）
+  const numberLine = document.createElement('div');
+  numberLine.className = 'number-line';
+  numberLine.id = 'number-line';
+  gameArea.appendChild(numberLine);
 
-  // 生成选项（正确答案 + 干扰项）
+  // 逐个弹出 emoji + 对应数字
+  let shownItems = [];
+  items.forEach((emoji, i) => {
+    setTimeout(() => {
+      const item = document.createElement('div');
+      item.className = 'counting-item';
+      item.textContent = emoji;
+      display.appendChild(item);
+
+      requestAnimationFrame(() => {
+        item.classList.add('show');
+        audio.playCount();
+        bounce(item);
+      });
+
+      // 浮现对应数字
+      const numLabel = document.createElement('span');
+      numLabel.className = 'count-number';
+      numLabel.textContent = i + 1;
+      numberLine.appendChild(numLabel);
+      requestAnimationFrame(() => numLabel.classList.add('show'));
+
+      shownItems.push(item);
+
+      // 最后一个弹出时
+      if (i === items.length - 1) {
+        setTimeout(() => audio.playCheer(), 200);
+      }
+    }, i * 350 + 200);
+  });
+
+  // 生成选项
   const options = generateOptions(targetNumber, config.maxNumber, config.optionCount);
-
   const buttonsDiv = document.createElement('div');
   buttonsDiv.className = 'number-buttons';
 
-  // 延迟显示按钮（等emoji全部弹出后）
+  const showDelay = items.length * 350 + 600;
+
   setTimeout(() => {
+    const btnEls = [];
     options.forEach(num => {
       const btn = document.createElement('button');
       btn.className = 'number-btn';
       btn.textContent = num;
       btn.addEventListener('click', () => {
+        if (btn.dataset.done) return;
         if (num === targetNumber) {
+          btn.dataset.done = 'true';
           btn.classList.add('correct');
           audio.playSuccess();
-          const msg = randomChoice(ENCOURAGEMENTS);
-          setTimeout(() => nextRound(), 800);
+          const rect = btn.getBoundingClientRect();
+          burstParticles(rect.left + 35, rect.top + 35, 12);
+
+          // 所有 emoji 跳跃
+          shownItems.forEach((item, idx) => {
+            setTimeout(() => bounce(item), idx * 50);
+          });
+
+          addStar(currentLevel === 'genius' ? 2 : 1);
+          addCombo();
+          setTimeout(() => nextRound(), 1000);
         } else {
           audio.playTryAgain();
           bounce(btn);
           btn.style.borderColor = 'var(--color-primary)';
           setTimeout(() => btn.style.borderColor = '', 500);
+          resetCombo();
         }
       });
       buttonsDiv.appendChild(btn);
+      btnEls.push(btn);
     });
-  }, items.length * 300 + 500);
+    staggerPopIn(btnEls, 60);
+  }, showDelay);
 
   gameArea.appendChild(buttonsDiv);
 }

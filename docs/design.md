@@ -326,11 +326,63 @@ CSS 3D翻转卡片记忆配对。
 ## 9. 幼儿友好设计规则
 
 - 触控区域 ≥ 60px，按钮 ≥ 80px
-- 无计分、无计时、无惩罚
-- 答错只给温柔提示（摇晃 + "再试试"音），不标记错误
-- 答对即时庆祝（音效 + 动画 + 鼓励文字）
+- 答错只给温柔提示（摇晃 + "再试试"音），不扣星星、不标记错误
+- 答对即时庆祝（音效 + 粒子爆发 + 鼓励文字）
 - 鼓励语: "太棒了!" "真聪明!" "好厉害!" "你真棒!" "太好了!"
 - 字体: Nunito（Google Fonts，圆润适合儿童）
+- 浮动气泡背景装饰（base.css + game-shell.js 自动生成）
+- 所有游戏元素逐个弹出（staggered popIn），产生波浪式入场效果
+
+---
+
+## 9.1 奖励系统
+
+### 星星计数器
+- 游戏壳顶栏右侧显示 `⭐×N`
+- 每次正确操作获得 1-2 颗星星（genius 难度 ×2）
+- 星星获得时计数器弹跳放大 + 星星喷射动画
+
+### 连击系统（Combo）
+- 连续答对累加连击数，答错重置为 0（不扣星星）
+- 连击 ≥ 3 时游戏区上方弹出 "🔥 连击 ×N!"
+- 连击越高粒子越多，≥ 5 时显示 "超级连击"
+
+### 局终评定
+- 一局结束显示星星总数和最高连击
+- 星级评定：⭐ (≥1) / ⭐⭐ (≥8) / ⭐⭐⭐ (≥15)
+- 大量彩纸 + 粒子庆祝
+
+### 接口（game-shell.js 导出）
+```js
+export function addStar(count) { ... }
+export function addCombo() { ... }    // 返回当前连击数
+export function resetCombo() { ... }
+export function getStars() { ... }
+export function getMaxCombo() { ... }
+export function resetSession() { ... }
+export function setGameArea(el) { ... } // 设置涟漪和连击显示容器
+```
+
+---
+
+## 9.2 交互增强
+
+### 粒子效果（animations.js）
+| 函数 | 效果 |
+|------|------|
+| `burstParticles(x, y, count)` | 点击位置爆发彩色圆点 |
+| `starBurst(el, count)` | 从元素喷射星星 emoji |
+| `starTrail(x, y)` | 拖拽轨迹星光 |
+| `ripple(container, x, y)` | 点击涟漪圆环 |
+| `bubbles(container, count)` | 气泡上升 |
+| `staggerPopIn(elements, delay)` | 逐个弹出动画（delay 默认 80ms）|
+
+### 视觉增强
+- 卡片背面渐变色 + ✨ 装饰（animals）
+- 空白格呼吸动画引导注意（find-same）
+- 匹配成功发光脉冲（glow 动画）
+- 各游戏场景有专属渐变背景
+- 宝宝模式：3秒无操作后正确答案轻微晃动提示
 
 ---
 
@@ -340,3 +392,4 @@ CSS 3D翻转卡片记忆配对。
 |------|---------|
 | 2026-05-31 | 初始设计书创建，包含5个游戏完整规范 |
 | 2026-05-31 | 新增完整音效系统：BGM背景音乐、操作反馈音效(playClick/playFlip/playDragStart/playDrop)、激励音效(playLevelUp/playWelcome)、提示音效(playGameOver)；音效开关控制(toggleBGM/toggleSFX)；game-shell顶栏新增🔊按钮；主页新增音效控制栏 |
+| 2026-05-31 | 全面升级游戏可玩性：新增奖励系统（星星计数器+连击系统+局终星级评定）；交互增强（粒子爆发/星星喷射/拖拽星光轨迹/点击涟漪/磁吸效果）；视觉升级（浮动气泡背景/逐个弹出动画/渐变卡片/呼吸发光/场景渐变背景）；玩法丰富（宝宝模式3秒提示/数数游戏浮现数字标签/消除爆炸粒子） |

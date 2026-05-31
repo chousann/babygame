@@ -19,7 +19,7 @@
   height: 100%;
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.5s ease;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .card.flipped .card-inner,
@@ -40,9 +40,18 @@
 }
 
 .card-front {
-  background: linear-gradient(135deg, var(--color-secondary), #45b7aa);
+  background: linear-gradient(135deg, #FF9A9E, #FAD0C4, #FFD1FF);
   font-size: 32px;
   color: white;
+}
+
+.card-front::after {
+  content: '✨';
+  position: absolute;
+  font-size: 16px;
+  bottom: 6px;
+  right: 6px;
+  opacity: 0.6;
 }
 
 .card-back {
@@ -52,29 +61,16 @@
 }
 
 .card.matched .card-back {
-  background: #fffde7;
+  background: linear-gradient(135deg, #fffde7, #fff9c4);
   border: 3px solid var(--color-accent);
-  box-shadow: 0 0 12px rgba(255, 230, 109, 0.5);
+  box-shadow: 0 0 16px rgba(255, 230, 109, 0.5);
+  animation: glow 1.2s ease-in-out infinite;
 }
 
-.card.matched {
-  pointer-events: none;
-}
-
-.card.flipped {
-  pointer-events: none;
-}
-
-.card.matched .card-inner {
-  animation: pulse 0.4s ease;
-}
+.card.matched { pointer-events: none; }
+.card.flipped { pointer-events: none; }
 
 @media (min-width: 400px) {
-  .card {
-    width: 90px;
-    height: 110px;
-  }
-  .card-back {
-    font-size: 50px;
-  }
+  .card { width: 90px; height: 110px; }
+  .card-back { font-size: 50px; }
 }
