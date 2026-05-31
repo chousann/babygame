@@ -15,19 +15,22 @@ export const LEVEL_CONFIGS = {
   baby: {
     pairs: 3,
     flipWait: 1500,
-    showHint: true,   // 翻错后短暂提示全部
+    showHint: true,
+    previewTime: 3000,  // 开始前预览3秒
     cols: 3,
   },
   helper: {
     pairs: 5,
     flipWait: 1000,
     showHint: false,
+    previewTime: 2000,  // 预览2秒
     cols: 5,
   },
   genius: {
     pairs: 8,
     flipWait: 800,
     showHint: false,
+    previewTime: 1500,  // 预览1.5秒
     cols: 4,
   },
 };

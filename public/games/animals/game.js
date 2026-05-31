@@ -13,6 +13,7 @@ let flippedCards = [];
 let matchedCount = 0;
 let totalPairs = 0;
 let isLocked = false;
+let isPreview = false;
 
 document.body.addEventListener('touchstart', () => audio.init(), { once: true });
 document.body.addEventListener('click', () => audio.init(), { once: true });
@@ -72,10 +73,29 @@ function renderCards(config) {
 
   // 逐个弹出动画
   staggerPopIn(cardEls, 60);
+
+  // 预览阶段：先翻开所有卡片让幼儿记住位置，再翻回去
+  const previewDelay = cardEls.length * 60 + 200;
+  const previewTime = config.previewTime || 2000;
+
+  setTimeout(() => {
+    isPreview = true;
+    // 翻开所有卡片
+    cardEls.forEach(card => card.classList.add('flipped'));
+    audio.playFlip();
+
+    // 预览时间后翻回去
+    setTimeout(() => {
+      cardEls.forEach(card => card.classList.remove('flipped'));
+      audio.playFlip();
+      isPreview = false;
+    }, previewTime);
+  }, previewDelay);
 }
 
 function flipCard(card, config) {
   if (isLocked) return;
+  if (isPreview) return;
   if (card.classList.contains('flipped')) return;
   if (card.classList.contains('matched')) return;
   if (flippedCards.length >= 2) return;
@@ -127,19 +147,37 @@ function checkMatch(config) {
       }
     }, 300);
   } else {
-    // 不匹配
+    // 不匹配 — 短暂提示所有未匹配的卡片
     setTimeout(() => {
       audio.playTryAgain();
       shake(card1);
       shake(card2);
       resetCombo();
 
-      setTimeout(() => {
-        card1.classList.remove('flipped');
-        card2.classList.remove('flipped');
+      // 先翻回这两张错牌
+      card1.classList.remove('flipped');
+      card2.classList.remove('flipped');
+
+      if (config.showHint) {
+        // 宝宝模式：短暂翻开所有未匹配的卡片作为提示
+        const unmatchedCards = document.querySelectorAll('.card:not(.matched)');
+        setTimeout(() => {
+          isPreview = true;
+          unmatchedCards.forEach(c => c.classList.add('flipped'));
+          audio.playFlip();
+
+          setTimeout(() => {
+            unmatchedCards.forEach(c => c.classList.remove('flipped'));
+            audio.playFlip();
+            isPreview = false;
+            flippedCards = [];
+            isLocked = false;
+          }, 1000);
+        }, 300);
+      } else {
         flippedCards = [];
         isLocked = false;
-      }, config.flipWait);
+      }
     }, 500);
   }
 }
