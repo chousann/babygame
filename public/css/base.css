@@ -1,0 +1,63 @@
+/* === 设计系统变量 === */
+:root {
+  --color-bg: #FFF8E7;
+  --color-primary: #FF6B6B;
+  --color-secondary: #4ECDC4;
+  --color-accent: #FFE66D;
+  --color-success: #51CF66;
+  --color-purple: #CC5DE8;
+  --color-blue: #339AF0;
+  --color-orange: #FF922B;
+  --color-pink: #F06595;
+
+  --touch-min: 60px;
+  --radius-card: 20px;
+  --radius-button: 16px;
+  --shadow-card: 0 4px 12px rgba(0,0,0,0.1);
+  --shadow-button: 0 3px 8px rgba(0,0,0,0.15);
+
+  --font-main: 'Nunito', sans-serif;
+}
+
+/* === 重置 === */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-main);
+  background: var(--color-bg);
+  color: #333;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* === 触控友好 === */
+button, .card, .game-tile, .shape-item, .number-btn, .option-item {
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* === 通用工具 === */
+.hidden { display: none !important; }
+
+.flex-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* === Google Fonts === */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');

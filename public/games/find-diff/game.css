@@ -1,0 +1,49 @@
+.find-diff-grid {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  max-width: 400px;
+  margin: 20px auto;
+  justify-items: center;
+}
+
+.find-diff-cell {
+  width: 70px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s;
+}
+
+.find-diff-cell:active {
+  transform: scale(0.9);
+}
+
+.find-diff-cell.correct {
+  background: #e8f8e8;
+  border: 3px solid var(--color-success);
+}
+
+.find-diff-cell.wrong {
+  animation: shake 0.4s ease;
+}
+
+.round-info {
+  text-align: center;
+  font-size: 16px;
+  color: #888;
+  margin-top: 8px;
+}
+
+.instruction {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-primary);
+  padding: 12px;
+}

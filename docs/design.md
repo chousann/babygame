@@ -1,0 +1,342 @@
+# 益智乐园 (BabyGame) 设计书
+
+> 本文档为项目唯一设计规范。代码实现必须与此文档保持一致。
+> 修改代码时同步更新本文档；修改本文档时同步更新代码。
+
+---
+
+## 1. 项目概述
+
+- **名称**: 益智乐园 (BabyGame)
+- **目标用户**: 2-5岁幼儿
+- **技术栈**: Node.js + Express（静态服务）+ 纯 HTML/CSS/JS（无框架、无构建步骤）
+- **端口**: 3001（`process.env.PORT || 3001`）
+
+---
+
+## 2. 设计原则
+
+| 原则 | 说明 |
+|------|------|
+| 模块化 | 每个游戏是独立模块，通过标准接口接入系统 |
+| 高内聚松耦合 | 游戏之间零依赖，共享模块通过纯函数接口暴露 |
+| 无状态 | 服务端无状态，客户端无 localStorage，每次打开即全新会话 |
+
+---
+
+## 3. 难度递增系统
+
+3级难度，每个游戏各有关卡配置：
+
+| 等级 | key | 名称 | 图标 | 适合年龄 |
+|------|-----|------|------|---------|
+| 1 | `baby` | 宝宝模式 | 🐣 | 2-3岁 |
+| 2 | `helper` | 小能手 | 🦊 | 3-4岁 |
+| 3 | `genius` | 小天才 | 🚀 | 4-5岁 |
+
+**实现**: `core/difficulty.js` 导出 `LEVELS` 常量和 `getLevelConfig(levelKey, gameConfigs)` 纯函数。每个游戏的 `data.js` 导出 `LEVEL_CONFIGS` 对象。
+
+---
+
+## 4. 项目结构
+
+```
+babygame/
+├── package.json
+├── server.js                          # Express 静态文件服务
+├── CLAUDE.md                          # Claude Code 指引
+├── docs/
+│   └── design.md                      # 本设计书
+├── public/
+│   ├── index.html                     # 主页
+│   ├── css/
+│   │   ├── base.css                   # 设计系统变量 + 重置 + 响应式
+│   │   └── game-shell.css             # 游戏壳（顶栏、难度栏、庆祝遮罩、动画）
+│   ├── core/                          # 共享核心模块
+│   │   ├── audio.js                   # Web Audio API 程序化音效
+│   │   ├── animations.js              # DOM 动画纯函数
+│   │   ├── utils.js                   # 工具纯函数
+│   │   ├── difficulty.js              # 难度级别定义
+│   │   └── game-shell.js              # 游戏壳组件
+│   ├── games/
+│   │   ├── _registry.js              # 游戏注册表
+│   │   ├── animals/                   # 🦁 动物配对
+│   │   ├── find-same/                 # 🔍 找相同
+│   │   ├── find-diff/                 # 🕵️ 找不同
+│   │   ├── shapes/                    # 🔷 形状认知
+│   │   └── counting/                  # 🔢 数数游戏
+│   └── sounds/                        # 可选 MP3 音效
+```
+
+---
+
+## 5. 游戏模块规范
+
+### 5.1 统一文件结构
+
+每个游戏目录包含4个文件：
+
+| 文件 | 职责 |
+|------|------|
+| `index.html` | 独立页面，引入 base.css + game-shell.css + game.css |
+| `game.js` | 入口，import core/* + 自己的 data.js，监听难度切换 |
+| `game.css` | 游戏专属样式（只管 `#game-area` 区域） |
+| `data.js` | 纯数据导出：游戏素材 + `LEVEL_CONFIGS` 难度配置 |
+
+### 5.2 依赖规则
+
+- 游戏 `game.js` 只允许 import `../../core/*` 和自己的 `data.js`
+- 禁止 import 其他游戏模块
+- 只操作 `#game-area` 容器内的 DOM
+
+### 5.3 添加新游戏流程
+
+1. 在 `public/games/` 下新建目录
+2. 按规范创建4个文件
+3. 在 `_registry.js` 追加 `{ key, name, icon, path }`
+4. 主页自动读取 registry 显示新卡片
+
+### 5.4 游戏页面 HTML 模板
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{游戏名} - 益智乐园</title>
+  <link rel="stylesheet" href="../../css/base.css">
+  <link rel="stylesheet" href="../../css/game-shell.css">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <div id="shell"></div>
+  <div id="game-area"></div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
+```
+
+---
+
+## 6. 核心模块接口
+
+### 6.1 core/difficulty.js
+
+```js
+export const LEVELS = [...];                    // 3级难度常量
+export const DEFAULT_LEVEL = 'baby';
+export function getLevelConfig(levelKey, gameConfigs) { ... }
+export function getLevelByKey(key) { ... }
+```
+
+### 6.2 core/audio.js
+
+Web Audio API 程序化音效系统，无需音频文件。所有声音通过 OscillatorNode 生成。
+
+#### BGM 背景音乐
+
+```js
+export function startBGM() { ... }       // 启动循环旋律
+export function stopBGM() { ... }        // 停止 BGM
+export function isBGMEnabled() { ... }   // 查询 BGM 开关状态
+export function toggleBGM() { ... }      // 切换 BGM，返回新状态
+```
+
+BGM 实现：C大调五声音阶旋律片段，sine 波形，音量 0.08（极低不干扰），每 4.9 秒循环一轮。
+
+#### 音效开关
+
+```js
+export function isSFXEnabled() { ... }   // 查询音效开关状态
+export function toggleSFX() { ... }      // 切换音效，返回新状态
+```
+
+所有 `play*()` 函数内部检查 `sfxEnabled`，关闭时静音。
+
+#### 操作反馈音效
+
+| 函数 | 用途 | 音色 |
+|------|------|------|
+| `playClick()` | UI按钮点击 | 短促 800Hz sine |
+| `playPop()` | 轻击/弹出 | 短促 600Hz sine |
+| `playFlip()` | 卡片翻转 | 400→900Hz 滑音 |
+| `playDragStart()` | 开始拖拽 | 低沉 300Hz |
+| `playDrop()` | 放下/落位 | 沉闷 200Hz |
+| `playCount()` | 数数节奏 | 440Hz sine |
+
+#### 激励音效（正确/成功）
+
+| 函数 | 用途 | 音色 |
+|------|------|------|
+| `playSuccess()` | 单次正确 | C-E-G-C 上升和弦 |
+| `playMatch()` | 配对成功 | 880Hz+1320Hz 双音 |
+| `playCheer()` | 庆祝 | 快速 C-E-G-C-A 上升 |
+| `playLevelUp()` | 难度切换 | A-C#-E-A 上升 |
+| `playWelcome()` | 进入游戏 | 欢快短旋律 |
+
+#### 提示音效（答错/提示）
+
+| 函数 | 用途 | 音色 |
+|------|------|------|
+| `playTryAgain()` | 答错 | E→C 温柔下降 |
+| `playGameOver()` | 游戏结束 | G→E→C 温柔收尾 |
+
+#### 初始化
+
+```js
+export function init() { ... }  // 惰性初始化 AudioContext
+```
+
+AudioContext 在首次用户交互时惰性初始化。`game-shell.js` 在渲染游戏壳时自动调用 `init()` + `startBGM()`。
+
+### 6.3 core/animations.js
+
+DOM 动画纯函数：
+
+```js
+export function confetti(container) { ... }
+export function bounce(el) { ... }
+export function shake(el) { ... }
+export function pulse(el) { ... }
+export function popIn(el) { ... }
+export function vanish(el) { ... }       // 返回 Promise
+export function showCelebration(msg, onContinue) { ... }
+```
+
+### 6.4 core/utils.js
+
+```js
+export function shuffle(array) { ... }
+export function randomInt(min, max) { ... }
+export function randomPick(array, count) { ... }
+export function randomChoice(array) { ... }
+export function isColliding(rect1, rect2) { ... }
+```
+
+### 6.5 core/game-shell.js
+
+渲染游戏页面的统一框架（顶栏 + 难度栏 + 音效控制）：
+
+```js
+export function renderShell(container, { title, onBack, onDifficultyChange }) { ... }
+export function destroyShell() { ... }
+```
+
+顶栏布局：`[← 返回] [游戏标题] [🔊 BGM开关]`
+
+`renderShell` 自动执行：
+- `audio.init()` + `audio.startBGM()` — 启动背景音乐
+- `audio.playWelcome()` — 播放进入游戏音效
+- `audio.playLevelUp()` — 难度切换时播放
+
+`destroyShell` 自动执行 `audio.stopBGM()`。
+
+---
+
+## 7. CSS 设计系统
+
+`base.css` CSS 自定义属性：
+
+| 变量 | 值 | 用途 |
+|------|-----|------|
+| `--color-bg` | `#FFF8E7` | 暖色背景 |
+| `--color-primary` | `#FF6B6B` | 珊瑚红主色 |
+| `--color-secondary` | `#4ECDC4` | 青色辅色 |
+| `--color-accent` | `#FFE66D` | 阳光黄强调 |
+| `--color-success` | `#51CF66` | 绿色正确 |
+| `--touch-min` | `60px` | 最小触控区域 |
+| `--radius-card` | `20px` | 卡片圆角 |
+| `--font-main` | Nunito | 圆润儿童字体 |
+
+触控友好规则：禁止文字选中、禁止长按菜单、禁止双击缩放、`touch-action: manipulation`。
+
+---
+
+## 8. 游戏列表与难度配置
+
+### 8.1 🦁 动物配对 (animals)
+
+CSS 3D翻转卡片记忆配对。
+
+| 参数 | 🐣 宝宝 | 🦊 小能手 | 🚀 小天才 |
+|------|--------|---------|---------|
+| 配对数 | 3对(6卡) | 5对(10卡) | 8对(16卡) |
+| 网格列数 | 3 | 5 | 4 |
+| 翻牌等待 | 1.5s | 1s | 0.8s |
+| 翻错提示 | 短暂显示全部 | 无 | 无 |
+
+素材: 🐱🐶🐰🐻🐼🦆🐸🦁🐵🐷
+
+### 8.2 🔍 找相同 (find-same)
+
+场景中同种动物多姿态，缺一块，拖拽正确动物填空。
+
+| 参数 | 🐣 宝宝 | 🦊 小能手 | 🚀 小天才 |
+|------|--------|---------|---------|
+| 场景动物数 | 3只 | 5只 | 7只 |
+| 干扰选项数 | 2选1 | 3选1 | 4选1 |
+| 动物种类 | 3种 | 6种 | 10种 |
+| 姿态变化 | 2种 | 3种 | 4种 |
+| 题数 | 3 | 5 | 7 |
+
+姿态实现: 同一 emoji + CSS变换（翻转/旋转/缩放）
+
+### 8.3 🕵️ 找不同 (find-diff)
+
+网格中找一只不同动物点击消除。
+
+| 参数 | 🐣 宝宝 | 🦊 小能手 | 🚀 小天才 |
+|------|--------|---------|---------|
+| 网格 | 2×2(4只) | 3×3(9只) | 4×4(16只) |
+| 差异类型 | 明显(猫vs狗) | 中等(猫vs兔) | 细微(同种不同形态) |
+| 题数 | 3 | 5 | 7 |
+
+小天才模式使用 `SUBTLE_DIFFS`（如 🐱 vs 🐈）做细微差异。
+
+### 8.4 🔷 形状认知 (shapes)
+
+形状/颜色匹配，含点击和拖拽两种交互。
+
+| 参数 | 🐣 宝宝 | 🦊 小能手 | 🚀 小天才 |
+|------|--------|---------|---------|
+| 选项数 | 2 | 3 | 4 |
+| 形状种类 | 3种 | 5种 | 6种 |
+| 颜色种类 | 3种 | 5种 | 6种 |
+| 交互方式 | 点击 | 拖拽 | 拖拽+组合题 |
+| 题数 | 3 | 5 | 7 |
+
+组合题（小天才专属）: "找到红色的圆形"，需同时匹配颜色和形状。
+
+### 8.5 🔢 数数游戏 (counting)
+
+数 emoji 数量选数字，逐个弹出教节奏。
+
+| 参数 | 🐣 宝宝 | 🦊 小能手 | 🚀 小天才 |
+|------|--------|---------|---------|
+| 数字范围 | 1-3 | 1-5 | 1-10 |
+| 选项数 | 2按钮 | 3按钮 | 4按钮 |
+| 排列方式 | 整齐排列 | 随机散落 | 散落+混合emoji |
+| 题数 | 3 | 5 | 8 |
+
+小天才模式混合不同 emoji，需数指定种类的数量。
+
+---
+
+## 9. 幼儿友好设计规则
+
+- 触控区域 ≥ 60px，按钮 ≥ 80px
+- 无计分、无计时、无惩罚
+- 答错只给温柔提示（摇晃 + "再试试"音），不标记错误
+- 答对即时庆祝（音效 + 动画 + 鼓励文字）
+- 鼓励语: "太棒了!" "真聪明!" "好厉害!" "你真棒!" "太好了!"
+- 字体: Nunito（Google Fonts，圆润适合儿童）
+
+---
+
+## 10. 变更记录
+
+| 日期 | 变更内容 |
+|------|---------|
+| 2026-05-31 | 初始设计书创建，包含5个游戏完整规范 |
+| 2026-05-31 | 新增完整音效系统：BGM背景音乐、操作反馈音效(playClick/playFlip/playDragStart/playDrop)、激励音效(playLevelUp/playWelcome)、提示音效(playGameOver)；音效开关控制(toggleBGM/toggleSFX)；game-shell顶栏新增🔊按钮；主页新增音效控制栏 |

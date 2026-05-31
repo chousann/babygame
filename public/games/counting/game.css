@@ -1,0 +1,90 @@
+.counting-display {
+  position: relative;
+  width: 90%;
+  max-width: 400px;
+  height: 220px;
+  margin: 20px auto;
+  background: white;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.counting-item {
+  position: absolute;
+  font-size: 40px;
+  opacity: 0;
+}
+
+.counting-item.show {
+  animation: popIn 0.3s ease forwards;
+}
+
+.counting-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px;
+  justify-content: center;
+  align-items: center;
+  min-height: 180px;
+}
+
+.counting-row .counting-item {
+  position: static;
+  font-size: 48px;
+}
+
+.counting-question {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-primary);
+  padding: 8px;
+}
+
+.number-buttons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  padding: 20px;
+  flex-wrap: wrap;
+}
+
+.number-btn {
+  width: 70px;
+  height: 70px;
+  border: 3px solid #e8dcc8;
+  border-radius: 50%;
+  background: white;
+  font-size: 32px;
+  font-weight: 800;
+  font-family: var(--font-main);
+  color: #333;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s;
+}
+
+.number-btn:active {
+  transform: scale(0.9);
+}
+
+.number-btn.correct {
+  background: var(--color-success);
+  color: white;
+  border-color: var(--color-success);
+}
+
+.round-info {
+  text-align: center;
+  font-size: 16px;
+  color: #888;
+  margin-top: 8px;
+}
+
+.target-emoji {
+  text-align: center;
+  font-size: 16px;
+  color: #888;
+  padding: 4px;
+}

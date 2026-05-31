@@ -1,0 +1,12 @@
+{
+  "name": "babygame",
+  "version": "1.0.0",
+  "description": "益智乐园 - 2-5岁幼儿益智游戏合集",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

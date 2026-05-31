@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>益智乐园</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/game-shell.css">
+  <style>
+    .home-container {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    .home-title {
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--color-primary);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .home-subtitle {
+      font-size: 16px;
+      color: #999;
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    @media (min-width: 768px) {
+      .games-grid {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 700px;
+        gap: 20px;
+      }
+    }
+
+    .game-tile {
+      background: white;
+      border-radius: var(--radius-card);
+      padding: 24px 16px;
+      text-align: center;
+      text-decoration: none;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s;
+      min-height: 160px;
+    }
+
+    .game-tile:active {
+      transform: scale(0.95);
+    }
+
+    .game-tile-icon {
+      font-size: 56px;
+      margin-bottom: 12px;
+    }
+
+    .game-tile-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    /* 5个游戏时让最后一个居中 */
+    .games-grid > :last-child:nth-child(2n - 1) {
+      grid-column: 1 / -1;
+      max-width: 50%;
+      justify-self: center;
+    }
+
+    @media (min-width: 768px) {
+      .games-grid > :last-child:nth-child(2n - 1) {
+        grid-column: auto;
+        max-width: 100%;
+        justify-self: auto;
+      }
+    }
+
+    /* === 主页音效控制 === */
+    .audio-controls {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      display: flex;
+      gap: 10px;
+      z-index: 50;
+    }
+
+    .audio-controls button {
+      width: 48px;
+      height: 48px;
+      border: 2px solid #e8dcc8;
+      border-radius: 50%;
+      background: white;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.15s;
+    }
+
+    .audio-controls button:active {
+      transform: scale(0.9);
+    }
+
+    .audio-controls button.off {
+      background: #f0f0f0;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="home-container">
+    <div class="home-title">🌈 益智乐园 ⭐</div>
+    <div class="home-subtitle">适合 2-5 岁宝宝</div>
+    <div class="games-grid" id="games-grid"></div>
+  </div>
+
+  <!-- 音效控制 -->
+  <div class="audio-controls">
+    <button id="btn-bgm" aria-label="背景音乐开关">🔊</button>
+    <button id="btn-sfx" aria-label="音效开关">🎵</button>
+  </div>
+
+  <script type="module">
+    import { GAMES } from './games/_registry.js';
+    import * as audio from './core/audio.js';
+
+    const grid = document.getElementById('games-grid');
+
+    GAMES.forEach((game, i) => {
+      const tile = document.createElement('a');
+      tile.className = 'game-tile';
+      tile.href = game.path;
+      tile.innerHTML = `
+        <div class="game-tile-icon">${game.icon}</div>
+        <div class="game-tile-name">${game.name}</div>
+      `;
+      tile.addEventListener('click', () => {
+        audio.init();
+        audio.stopBGM(); // 离开主页时停止主页BGM，游戏页面会自己启动
+      });
+      grid.appendChild(tile);
+    });
+
+    // 音效控制
+    const btnBgm = document.getElementById('btn-bgm');
+    const btnSfx = document.getElementById('btn-sfx');
+
+    function updateBgmBtn() {
+      btnBgm.textContent = audio.isBGMEnabled() ? '🔊' : '🔇';
+      btnBgm.classList.toggle('off', !audio.isBGMEnabled());
+    }
+
+    function updateSfxBtn() {
+      btnSfx.textContent = audio.isSFXEnabled() ? '🎵' : '🔈';
+      btnSfx.classList.toggle('off', !audio.isSFXEnabled());
+    }
+
+    btnBgm.addEventListener('click', () => {
+      audio.init();
+      audio.toggleBGM();
+      updateBgmBtn();
+    });
+
+    btnSfx.addEventListener('click', () => {
+      audio.init();
+      audio.toggleSFX();
+      updateSfxBtn();
+    });
+
+    // 首次点击页面任意位置启动 BGM
+    let bgmStarted = false;
+    document.body.addEventListener('click', () => {
+      if (!bgmStarted) {
+        bgmStarted = true;
+        audio.init();
+        audio.startBGM();
+        updateBgmBtn();
+        updateSfxBtn();
+      }
+    }, { once: false });
+
+    // 初始化按钮状态
+    updateBgmBtn();
+    updateSfxBtn();
+  </script>
+</body>
+</html>
