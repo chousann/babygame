@@ -1,16 +1,33 @@
 // === 音效系统 ===
-// 包含：BGM背景音乐（程序化生成循环旋律）+ 操作反馈音效 + 激励音效 + 提示音效
+// 包含：BGM背景音乐（程序化生成循环旋律 + 自定义上传）+ 操作反馈音效 + 激励音效 + 提示音效
 // 所有声音通过 Web Audio API 程序化生成，无需音频文件
+// 自定义 BGM 使用 HTMLAudioElement 播放（支持 MP3/WAV/OGG）
 
 let ctx = null;
 
+// --- 偏好持久化 ---
+function readPref(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v === 'off' ? false : v === 'on' ? true : fallback;
+  } catch (e) { return fallback; }
+}
+function writePref(key, val) {
+  try { localStorage.setItem(key, val ? 'on' : 'off'); } catch (e) { /* ignore */ }
+}
+
 // --- 状态管理 ---
-let bgmEnabled = true;
-let sfxEnabled = true;
+let bgmEnabled = readPref('babygame_bgm', true);
+let sfxEnabled = readPref('babygame_sfx', true);
+let currentTrackIndex = parseInt(readPref('babygame_bgm_track', '0'), 10) || 0;
 const bgmVolume = 0.08;
 const sfxVolume = 0.3;
 let bgmInterval = null;
 let bgmGain = null;
+
+// --- 自定义 BGM ---
+let customAudioEl = null;
+let customBlobUrl = null;
 
 function getContext() {
   if (!ctx) {
@@ -78,42 +95,100 @@ function playSweep(startFreq, endFreq, duration, type = 'sine', volume = sfxVolu
 }
 
 // ============================
-//  BGM 背景音乐（程序化循环旋律）
+//  BGM 背景音乐（3 首内置曲目 + 自定义上传）
 // ============================
 
-// C大调五声音阶旋律片段（欢快、简单、适合幼儿）
-const BGM_MELODY = [
-  { freq: 523, dur: 0.35 },  // C5
-  { freq: 587, dur: 0.35 },  // D5
-  { freq: 659, dur: 0.35 },  // E5
-  { freq: 523, dur: 0.35 },  // C5
-  { freq: 659, dur: 0.35 },  // E5
-  { freq: 698, dur: 0.35 },  // F5
-  { freq: 784, dur: 0.35 },  // G5
-  { freq: 659, dur: 0.35 },  // E5
-  { freq: 784, dur: 0.35 },  // G5
-  { freq: 880, dur: 0.35 },  // A5
-  { freq: 784, dur: 0.35 },  // G5
-  { freq: 659, dur: 0.35 },  // E5
-  { freq: 587, dur: 0.35 },  // D5
-  { freq: 523, dur: 0.5 },   // C5（长音收尾）
+// --- 3 首内置曲目 ---
+const BGM_TRACKS = [
+  {
+    name: '欢乐曲',
+    icon: '🎵',
+    noteInterval: 0.35,
+    waveType: 'sine',
+    // C大调五声音阶 — 欢快明亮
+    notes: [
+      { freq: 523, dur: 0.35 },  // C5
+      { freq: 587, dur: 0.35 },  // D5
+      { freq: 659, dur: 0.35 },  // E5
+      { freq: 523, dur: 0.35 },  // C5
+      { freq: 659, dur: 0.35 },  // E5
+      { freq: 698, dur: 0.35 },  // F5
+      { freq: 784, dur: 0.35 },  // G5
+      { freq: 659, dur: 0.35 },  // E5
+      { freq: 784, dur: 0.35 },  // G5
+      { freq: 880, dur: 0.35 },  // A5
+      { freq: 784, dur: 0.35 },  // G5
+      { freq: 659, dur: 0.35 },  // E5
+      { freq: 587, dur: 0.35 },  // D5
+      { freq: 523, dur: 0.5 },   // C5（长音收尾）
+    ],
+  },
+  {
+    name: '摇篮曲',
+    icon: '🌙',
+    noteInterval: 0.5,
+    waveType: 'sine',
+    volume: 0.06,
+    // F大调 — 柔和安静，低八度
+    notes: [
+      { freq: 349, dur: 0.5 },   // F4
+      { freq: 392, dur: 0.5 },   // G4
+      { freq: 440, dur: 0.5 },   // A4
+      { freq: 349, dur: 0.75 },  // F4（长音）
+      { freq: 523, dur: 0.5 },   // C5
+      { freq: 440, dur: 0.5 },   // A4
+      { freq: 392, dur: 0.5 },   // G4
+      { freq: 349, dur: 0.75 },  // F4（长音）
+      { freq: 440, dur: 0.5 },   // A4
+      { freq: 523, dur: 0.5 },   // C5
+      { freq: 587, dur: 0.5 },   // D5
+      { freq: 523, dur: 0.5 },   // C5
+      { freq: 440, dur: 0.5 },   // A4
+      { freq: 349, dur: 0.8 },   // F4（收尾长音）
+    ],
+  },
+  {
+    name: '跳跃曲',
+    icon: '🎹',
+    noteInterval: 0.25,
+    waveType: 'triangle',
+    volume: 0.07,
+    // G大调 — 活泼跳跃，附点节奏
+    notes: [
+      { freq: 392, dur: 0.15 },  // G4（短）
+      { freq: 392, dur: 0.3 },   // G4（长）
+      { freq: 440, dur: 0.15 },  // A4
+      { freq: 494, dur: 0.15 },  // B4
+      { freq: 587, dur: 0.3 },   // D5
+      { freq: 494, dur: 0.15 },  // B4
+      { freq: 587, dur: 0.15 },  // D5
+      { freq: 659, dur: 0.3 },   // E5
+      { freq: 587, dur: 0.15 },  // D5
+      { freq: 494, dur: 0.15 },  // B4
+      { freq: 440, dur: 0.15 },  // A4
+      { freq: 392, dur: 0.3 },   // G4
+      { freq: 494, dur: 0.15 },  // B4
+      { freq: 392, dur: 0.4 },   // G4（收尾）
+    ],
+  },
 ];
 
 function playBGMCycle() {
   if (!bgmEnabled || !ctx) return;
   const c = ctx;
+  const track = BGM_TRACKS[currentTrackIndex] || BGM_TRACKS[0];
+  const vol = track.volume || bgmVolume;
 
-  // 每个音符用柔和的 sine 波
-  BGM_MELODY.forEach(({ freq, dur }, i) => {
+  track.notes.forEach(({ freq, dur }, i) => {
     const osc = c.createOscillator();
     const gain = c.createGain();
-    osc.type = 'sine';
+    osc.type = track.waveType || 'sine';
     osc.frequency.value = freq;
 
-    const start = c.currentTime + i * 0.35;
+    const start = c.currentTime + i * track.noteInterval;
     gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(bgmVolume, start + 0.05);
-    gain.gain.setValueAtTime(bgmVolume, start + dur - 0.08);
+    gain.gain.linearRampToValueAtTime(vol, start + 0.05);
+    gain.gain.setValueAtTime(vol, start + dur - 0.08);
     gain.gain.linearRampToValueAtTime(0, start + dur);
 
     osc.connect(gain);
@@ -123,18 +198,61 @@ function playBGMCycle() {
   });
 }
 
+// --- 曲目切换 API ---
+export function switchTrack(index) {
+  if (index < 0 || index >= BGM_TRACKS.length) return;
+  currentTrackIndex = index;
+  writePref('babygame_bgm_track', String(index));
+  if (bgmEnabled && !customAudioEl) {
+    stopBGM();
+    startBGM();
+  }
+}
+
+export function nextTrack() {
+  const next = (currentTrackIndex + 1) % BGM_TRACKS.length;
+  switchTrack(next);
+  return next;
+}
+
+export function getCurrentTrack() {
+  const track = BGM_TRACKS[currentTrackIndex] || BGM_TRACKS[0];
+  return { index: currentTrackIndex, name: track.name, icon: track.icon };
+}
+
+export function getTrackCount() {
+  return BGM_TRACKS.length;
+}
+
 export function startBGM() {
   if (!bgmEnabled) return;
   init();
   stopBGM(); // 先停掉旧的
+
+  // 优先播放自定义 BGM
+  if (customAudioEl) {
+    customAudioEl.loop = true;
+    customAudioEl.volume = bgmVolume * 5; // HTMLAudioElement 音量较小，适当放大
+    customAudioEl.play().catch(() => { /* 自动播放被阻止，忽略 */ });
+    return;
+  }
+
+  // 回退到程序化 BGM
   playBGMCycle();
-  // 旋律总时长约 4.9秒，每5秒循环一轮
+  const track = BGM_TRACKS[currentTrackIndex] || BGM_TRACKS[0];
+  const cycleDuration = track.notes.length * track.noteInterval * 1000 + 100;
   bgmInterval = setInterval(() => {
     if (bgmEnabled) playBGMCycle();
-  }, 4900);
+  }, cycleDuration);
 }
 
 export function stopBGM() {
+  // 停止自定义 BGM
+  if (customAudioEl) {
+    customAudioEl.pause();
+    customAudioEl.currentTime = 0;
+  }
+  // 停止程序化 BGM
   if (bgmInterval) {
     clearInterval(bgmInterval);
     bgmInterval = null;
@@ -151,6 +269,7 @@ export function isSFXEnabled() {
 
 export function toggleBGM() {
   bgmEnabled = !bgmEnabled;
+  writePref('babygame_bgm', bgmEnabled);
   if (bgmEnabled) {
     startBGM();
   } else {
@@ -161,6 +280,7 @@ export function toggleBGM() {
 
 export function toggleSFX() {
   sfxEnabled = !sfxEnabled;
+  writePref('babygame_sfx', sfxEnabled);
   return sfxEnabled;
 }
 
@@ -270,4 +390,59 @@ export function playGameOver() {
     { freq: 659, dur: 0.3 },
     { freq: 523, dur: 0.5, vol: 0.2 },
   ], 0.25);
+}
+
+// ============================
+//  自定义 BGM 管理
+// ============================
+
+/** 设置自定义 BGM（Blob），立即加载 */
+export function setCustomBGM(blob) {
+  // 清理旧的
+  if (customBlobUrl) {
+    URL.revokeObjectURL(customBlobUrl);
+    customBlobUrl = null;
+  }
+  if (customAudioEl) {
+    customAudioEl.pause();
+    customAudioEl = null;
+  }
+
+  customBlobUrl = URL.createObjectURL(blob);
+  customAudioEl = new Audio(customBlobUrl);
+}
+
+/** 从 IndexedDB 加载自定义 BGM（页面启动时调用） */
+export async function loadCustomBGM() {
+  try {
+    const { getBGMBlob } = await import('./bgm-store.js');
+    const blob = await getBGMBlob();
+    if (blob) {
+      setCustomBGM(blob);
+      return true;
+    }
+  } catch (e) { /* 静默降级 */ }
+  return false;
+}
+
+/** 移除自定义 BGM，回退到程序化 BGM */
+export async function removeCustomBGM() {
+  stopBGM();
+  if (customBlobUrl) {
+    URL.revokeObjectURL(customBlobUrl);
+    customBlobUrl = null;
+  }
+  if (customAudioEl) {
+    customAudioEl.pause();
+    customAudioEl = null;
+  }
+  try {
+    const { deleteBGMBlob } = await import('./bgm-store.js');
+    await deleteBGMBlob();
+  } catch (e) { /* 静默降级 */ }
+}
+
+/** 是否存在自定义 BGM */
+export function hasCustomBGMFile() {
+  return !!customAudioEl;
 }

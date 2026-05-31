@@ -20,7 +20,7 @@
 |------|------|
 | 模块化 | 每个游戏是独立模块，通过标准接口接入系统 |
 | 高内聚松耦合 | 游戏之间零依赖，共享模块通过纯函数接口暴露 |
-| 无状态 | 服务端无状态，客户端无 localStorage，每次打开即全新会话 |
+| 无状态 | 服务端无状态，客户端无 localStorage，每次打开即全新会话（音频偏好例外：BGM/SFX 开关和自定义音乐使用 localStorage + IndexedDB 持久化） |
 
 ---
 
@@ -53,7 +53,8 @@ babygame/
 │   │   ├── base.css                   # 设计系统变量 + 重置 + 响应式
 │   │   └── game-shell.css             # 游戏壳（顶栏、难度栏、庆祝遮罩、动画）
 │   ├── core/                          # 共享核心模块
-│   │   ├── audio.js                   # Web Audio API 程序化音效
+│   │   ├── audio.js                   # Web Audio API 程序化音效 + 自定义 BGM
+│   │   ├── bgm-store.js               # IndexedDB 自定义 BGM 存储模块
 │   │   ├── animations.js              # DOM 动画纯函数
 │   │   ├── utils.js                   # 工具纯函数
 │   │   ├── difficulty.js              # 难度级别定义
@@ -133,18 +134,45 @@ export function getLevelByKey(key) { ... }
 
 ### 6.2 core/audio.js
 
-Web Audio API 程序化音效系统，无需音频文件。所有声音通过 OscillatorNode 生成。
+Web Audio API 程序化音效系统 + 自定义 BGM 播放。程序化音效通过 OscillatorNode 生成，自定义 BGM 通过 HTMLAudioElement 播放。
 
-#### BGM 背景音乐
+#### 偏好持久化
+
+BGM/SFX 开关状态通过 localStorage 持久化（key: `babygame_bgm` / `babygame_sfx`，值: `'on'` / `'off'`），跨页面导航保持一致。曲目选择通过 `babygame_bgm_track` 持久化（值: `'0'`/`'1'`/`'2'`）。try/catch 防护隐私模式。
+
+#### BGM 背景音乐（3 首内置曲目）
 
 ```js
-export function startBGM() { ... }       // 启动循环旋律
+export function startBGM() { ... }       // 启动 BGM（优先自定义，否则内置曲目）
 export function stopBGM() { ... }        // 停止 BGM
 export function isBGMEnabled() { ... }   // 查询 BGM 开关状态
 export function toggleBGM() { ... }      // 切换 BGM，返回新状态
+export function switchTrack(index) { ... }  // 切换到指定曲目（0-2）
+export function nextTrack() { ... }         // 下一首（循环），返回新索引
+export function getCurrentTrack() { ... }   // 返回 { index, name, icon }
+export function getTrackCount() { ... }     // 返回 3
 ```
 
-BGM 实现：C大调五声音阶旋律片段，sine 波形，音量 0.08（极低不干扰），每 4.9 秒循环一轮。
+3 首内置曲目：
+
+| # | 名称 | 图标 | 风格 | 调式 | 波形 | 节奏 |
+|---|------|------|------|------|------|------|
+| 0 | 欢乐曲 | 🎵 | 欢快明亮 | C大调五声 (C D E G A) | sine | 中速 0.35s/音符 |
+| 1 | 摇篮曲 | 🌙 | 柔和安静 | F大调 (F G A C D) | sine | 慢速 0.5s/音符，低八度 |
+| 2 | 跳跃曲 | 🎹 | 活泼跳跃 | G大调 (G A B D E) | triangle | 轻快 0.25s/音符 |
+
+切换方式：长按 BGM 按钮 0.5 秒切换下一首，显示 toast 提示曲目名称。
+
+#### 自定义 BGM
+
+```js
+export function setCustomBGM(blob) { ... }        // 设置自定义 BGM（Blob）
+export function loadCustomBGM() { ... }            // 从 IndexedDB 加载（异步）
+export function removeCustomBGM() { ... }          // 删除自定义 BGM + 回退默认
+export function hasCustomBGMFile() { ... }         // 查询是否有自定义音乐
+```
+
+自定义 BGM 使用 HTMLAudioElement 播放，支持 MP3/WAV/OGG 格式，内置 `loop` 无缝循环。存储通过 `bgm-store.js`（IndexedDB）实现，文件大小限制 10MB。
 
 #### 音效开关
 
@@ -224,11 +252,12 @@ export function renderShell(container, { title, onBack, onDifficultyChange }) { 
 export function destroyShell() { ... }
 ```
 
-顶栏布局：`[← 返回] [游戏标题] [🔊 BGM开关]`
+顶栏布局：`[← 返回] [游戏标题] [⭐×N] [⚙️ 难度] [🔊 BGM开关] [🎵 SFX开关]`
 
 `renderShell` 自动执行：
-- `audio.init()` + `audio.startBGM()` — 启动背景音乐
-- `audio.playWelcome()` — 播放进入游戏音效
+- `audio.init()` — 初始化 AudioContext
+- BGM 延迟到首次用户交互启动（解决浏览器自动播放策略限制）
+- `audio.loadCustomBGM()` — 从 IndexedDB 恢复自定义 BGM
 - `audio.playLevelUp()` — 难度切换时播放
 
 `destroyShell` 自动执行 `audio.stopBGM()`。
@@ -419,3 +448,5 @@ export function setGameArea(el) { ... } // 设置涟漪和连击显示容器
 | 2026-05-31 | 新增第6个游戏🏺归类装瓶：拖拽物品到对应分类瓶子，重力下落效果，6种分类（水果/动物/星星/花朵/食物/交通），3级难度（2-4个瓶子）；布局重构：难度选择改为右上角⚙️折叠菜单，游戏区域居中 |
 | 2026-05-31 | 归类装瓶交互优化：中间留白区添加虚线分割线+提示文字，物品只需拖到分割线以下松开即触发重力下落（根据水平位置匹配最近鱼缸），降低幼儿操作难度；瓶子造型改为鱼缸形状（圆肚玻璃缸、宽边沿缸口、水面波纹动画、缸底沙石装饰） |
 | 2026-05-31 | 归类装瓶支持双模式（物品emoji/英文字母），右上角切换按钮；虚线分割线改为紧贴物品下方；字母模式改为精确匹配（每个字母独立分类） |
+| 2026-05-31 | 背景音乐切换+自定义上传功能：新增 bgm-store.js（IndexedDB 存储自定义 BGM）；audio.js 支持 localStorage 偏好持久化（BGM/SFX 开关跨页保持）+ 自定义 BGM 播放（HTMLAudioElement）；game-shell.js 延迟 BGM 启动至首次交互（解决自动播放策略）+ 新增 SFX 切换按钮；index.html 新增📁上传按钮（支持 MP3/WAV/OGG，长按删除）|
+| 2026-05-31 | 内置3首背景音乐：欢乐曲（C大调五声/sine/中速）、摇篮曲（F大调/sine/慢速低八度）、跳跃曲（G大调/triangle/轻快附点）；长按BGM按钮切换曲目+toast提示；曲目选择localStorage持久化 |

@@ -178,17 +178,81 @@ export function renderShell(container, { title, onBack, onDifficultyChange }) {
   rightGroup.appendChild(settingsBtn);
   rightGroup.appendChild(dropdown);
 
-  // 音效按钮
+  // 音效按钮（短按开关，长按切换曲目）
   const audioBtn = document.createElement('button');
   audioBtn.className = 'btn-audio';
   audioBtn.setAttribute('aria-label', '背景音乐开关');
   audioBtn.textContent = audio.isBGMEnabled() ? '🔊' : '🔇';
-  audioBtn.addEventListener('click', () => {
+  if (!audio.isBGMEnabled()) audioBtn.classList.add('off');
+
+  let audioLongTimer = null;
+  let audioLongFired = false;
+
+  function showBGMToast() {
+    const track = audio.getCurrentTrack();
+    const old = gameAreaEl ? gameAreaEl.querySelector('.bgm-toast') : null;
+    if (old) old.remove();
+    const toast = document.createElement('div');
+    toast.className = 'bgm-toast';
+    toast.textContent = `${track.icon} ${track.name}`;
+    if (gameAreaEl) {
+      gameAreaEl.style.position = 'relative';
+      gameAreaEl.insertBefore(toast, gameAreaEl.firstChild);
+    }
+    setTimeout(() => {
+      toast.classList.add('fade-out');
+      setTimeout(() => toast.remove(), 500);
+    }, 1000);
+  }
+
+  audioBtn.addEventListener('click', (e) => {
+    if (audioLongFired) {
+      e.stopImmediatePropagation();
+      audioLongFired = false;
+      return;
+    }
     const enabled = audio.toggleBGM();
     audioBtn.textContent = enabled ? '🔊' : '🔇';
+    audioBtn.classList.toggle('off', !enabled);
     audio.playClick();
   });
+
+  // 长按切换曲目
+  audioBtn.addEventListener('mousedown', () => {
+    audioLongFired = false;
+    audioLongTimer = setTimeout(() => {
+      audioLongFired = true;
+      audio.nextTrack();
+      showBGMToast();
+    }, 500);
+  });
+  audioBtn.addEventListener('mouseup', () => clearTimeout(audioLongTimer));
+  audioBtn.addEventListener('mouseleave', () => clearTimeout(audioLongTimer));
+  audioBtn.addEventListener('touchstart', () => {
+    audioLongFired = false;
+    audioLongTimer = setTimeout(() => {
+      audioLongFired = true;
+      audio.nextTrack();
+      showBGMToast();
+    }, 500);
+  }, { passive: true });
+  audioBtn.addEventListener('touchend', () => clearTimeout(audioLongTimer));
+
   rightGroup.appendChild(audioBtn);
+
+  // SFX 音效开关按钮
+  const sfxBtn = document.createElement('button');
+  sfxBtn.className = 'btn-audio btn-sfx';
+  sfxBtn.setAttribute('aria-label', '音效开关');
+  sfxBtn.textContent = audio.isSFXEnabled() ? '🎵' : '🔈';
+  if (!audio.isSFXEnabled()) sfxBtn.classList.add('off');
+  sfxBtn.addEventListener('click', () => {
+    const enabled = audio.toggleSFX();
+    sfxBtn.textContent = enabled ? '🎵' : '🔈';
+    sfxBtn.classList.toggle('off', !enabled);
+    if (enabled) audio.playClick();
+  });
+  rightGroup.appendChild(sfxBtn);
 
   header.appendChild(backBtn);
   header.appendChild(titleDiv);
@@ -205,10 +269,24 @@ export function renderShell(container, { title, onBack, onDifficultyChange }) {
   };
   backBtn.addEventListener('click', backHandler);
 
-  // 启动 BGM
+  // 启动 BGM（延迟到首次用户交互，解决浏览器自动播放策略限制）
   audio.init();
-  audio.startBGM();
-  audio.playWelcome();
+  let audioStarted = false;
+  const startAudio = () => {
+    if (audioStarted) return;
+    audioStarted = true;
+    audio.startBGM();
+    audio.playWelcome();
+    document.removeEventListener('click', startAudio);
+    document.removeEventListener('touchstart', startAudio);
+  };
+  if (audio.isBGMEnabled()) {
+    document.addEventListener('click', startAudio, { once: true });
+    document.addEventListener('touchstart', startAudio, { once: true });
+  }
+
+  // 页面加载时尝试加载自定义 BGM
+  audio.loadCustomBGM();
 
   // 背景气泡
   createBGBubbles();
