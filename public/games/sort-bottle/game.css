@@ -1,3 +1,8 @@
+/* sort-bottle 内容靠顶（其他游戏默认居中） */
+#game-area {
+  justify-content: flex-start !important;
+}
+
 /* === 顶部信息栏 === */
 .round-top-bar {
   display: flex;
