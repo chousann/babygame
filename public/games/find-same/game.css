@@ -29,6 +29,12 @@
   border: 4px dashed #ccc;
   background: #fef9ef;
   box-shadow: none;
+  animation: emptyPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes emptyPulse {
+  0%, 100% { border-color: #ccc; transform: scale(1); }
+  50% { border-color: var(--color-secondary); transform: scale(1.05); }
 }
 
 .find-same-cell.empty .hint {
@@ -64,6 +70,15 @@
   box-shadow: var(--shadow-card);
   touch-action: none;
   transition: transform 0.15s;
+  animation: optionGlow 2s ease-in-out infinite;
+}
+
+.find-same-option:nth-child(2n) { animation-delay: 0.4s; }
+.find-same-option:nth-child(3n) { animation-delay: 0.8s; }
+
+@keyframes optionGlow {
+  0%, 100% { box-shadow: var(--shadow-card); }
+  50% { box-shadow: 0 4px 16px rgba(255,107,107,0.2), 0 0 8px rgba(78,205,196,0.15); }
 }
 
 .find-same-option:active { transform: scale(0.9); }

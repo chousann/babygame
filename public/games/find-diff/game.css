@@ -23,7 +23,21 @@
   background: white;
   box-shadow: var(--shadow-card);
   transition: transform 0.15s, box-shadow 0.2s;
+  animation: cellWiggle 2.5s ease-in-out infinite;
 }
+
+.find-diff-cell:nth-child(2n)   { animation-delay: 0.2s; }
+.find-diff-cell:nth-child(3n)   { animation-delay: 0.5s; }
+.find-diff-cell:nth-child(5n+1) { animation-delay: 0.9s; }
+.find-diff-cell:nth-child(7n+2) { animation-delay: 1.3s; }
+
+@keyframes cellWiggle {
+  0%, 100% { transform: scale(1); box-shadow: var(--shadow-card); }
+  50% { transform: scale(1.03); box-shadow: 0 3px 12px rgba(255,107,107,0.15); }
+}
+
+.find-diff-cell.correct { animation: none; }
+.find-diff-cell.wrong { animation: none; }
 
 .find-diff-cell:active { transform: scale(0.9); }
 

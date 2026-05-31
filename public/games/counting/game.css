@@ -91,7 +91,24 @@
   color: #333;
   box-shadow: var(--shadow-card);
   transition: transform 0.15s, box-shadow 0.2s;
+  animation: btnFloat 2.2s ease-in-out infinite, btnGlow 2.5s ease-in-out infinite;
 }
+
+.number-btn:nth-child(2n)   { animation-delay: 0.2s, 0.4s; }
+.number-btn:nth-child(3n)   { animation-delay: 0.5s, 0.9s; }
+.number-btn:nth-child(4n+1) { animation-delay: 0.8s, 0.1s; }
+
+@keyframes btnFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes btnGlow {
+  0%, 100% { box-shadow: var(--shadow-card); }
+  50% { box-shadow: 0 4px 16px rgba(51,154,240,0.25), 0 0 8px rgba(255,230,109,0.2); }
+}
+
+.number-btn.correct { animation: none; }
 
 .number-btn:active { transform: scale(0.9); }
 

@@ -22,6 +22,12 @@
   border-radius: 16px;
   background: #fef9ef;
   position: relative;
+  animation: targetPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes targetPulse {
+  0%, 100% { border-color: #ccc; transform: scale(1); }
+  50% { border-color: var(--color-primary); transform: scale(1.05); }
 }
 
 .target-label {
@@ -52,7 +58,19 @@
   box-shadow: var(--shadow-card);
   transition: transform 0.15s;
   touch-action: none;
+  animation: itemBob 2s ease-in-out infinite;
 }
+
+.shape-item:nth-child(2n) { animation-delay: 0.3s; }
+.shape-item:nth-child(3n) { animation-delay: 0.7s; }
+
+@keyframes itemBob {
+  0%, 100% { transform: translateY(0); box-shadow: var(--shadow-card); }
+  50% { transform: translateY(-3px); box-shadow: 0 4px 14px rgba(255,146,43,0.2); }
+}
+
+.shape-item.dragging { animation: none; }
+.shape-item.correct { animation: none; }
 
 .shape-item:active { transform: scale(0.9); }
 
@@ -84,7 +102,18 @@
   border: 4px solid white;
   box-shadow: var(--shadow-card);
   transition: transform 0.15s;
+  animation: colorPop 2s ease-in-out infinite;
 }
+
+.color-btn:nth-child(2n) { animation-delay: 0.3s; }
+.color-btn:nth-child(3n) { animation-delay: 0.6s; }
+
+@keyframes colorPop {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.color-btn.correct { animation: none; }
 
 .color-btn:active { transform: scale(0.9); }
 
