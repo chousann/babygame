@@ -271,22 +271,25 @@ export function renderShell(container, { title, onBack, onDifficultyChange }) {
 
   // 启动 BGM（延迟到首次用户交互，解决浏览器自动播放策略限制）
   audio.init();
+
+  // 页面加载时立即开始加载 BGM（mp3 或自定义）
+  const bgmLoaded = audio.loadCustomBGM();
+
   let audioStarted = false;
-  const startAudio = () => {
+  const startAudio = async () => {
     if (audioStarted) return;
     audioStarted = true;
-    audio.startBGM();
-    audio.playWelcome();
     document.removeEventListener('click', startAudio);
     document.removeEventListener('touchstart', startAudio);
+    // 等待 BGM 加载完成（如果还在进行中）
+    await bgmLoaded;
+    audio.startBGM();
+    audio.playWelcome();
   };
   if (audio.isBGMEnabled()) {
     document.addEventListener('click', startAudio, { once: true });
     document.addEventListener('touchstart', startAudio, { once: true });
   }
-
-  // 页面加载时尝试加载自定义 BGM
-  audio.loadCustomBGM();
 
   // 背景气泡
   createBGBubbles();

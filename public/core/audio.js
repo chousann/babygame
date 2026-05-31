@@ -28,6 +28,7 @@ let bgmGain = null;
 // --- 自定义 BGM ---
 let customAudioEl = null;
 let customBlobUrl = null;
+let useCustomBGM = false; // 是否使用自定义音频（mp3/上传），切换曲目时关闭
 
 function getContext() {
   if (!ctx) {
@@ -247,7 +248,8 @@ export function switchTrack(index) {
   if (index < 0 || index >= BGM_TRACKS.length) return;
   currentTrackIndex = index;
   writePref('babygame_bgm_track', String(index));
-  if (bgmEnabled && !customAudioEl) {
+  useCustomBGM = false; // 用户主动切换曲目，停用自定义音频
+  if (bgmEnabled) {
     stopBGM();
     startBGM();
   }
@@ -273,8 +275,8 @@ export function startBGM() {
   init();
   stopBGM(); // 先停掉旧的
 
-  // 优先播放自定义 BGM
-  if (customAudioEl) {
+  // 优先播放自定义 BGM（仅当标志开启时）
+  if (customAudioEl && useCustomBGM) {
     customAudioEl.loop = true;
     customAudioEl.volume = bgmVolume * 5; // HTMLAudioElement 音量较小，适当放大
     customAudioEl.play().catch(() => { /* 自动播放被阻止，忽略 */ });
@@ -479,16 +481,30 @@ export function setCustomBGM(blob) {
   customAudioEl = new Audio(customBlobUrl);
 }
 
-/** 从 IndexedDB 加载自定义 BGM（页面启动时调用） */
+/** 从 IndexedDB 加载自定义 BGM（页面启动时调用）
+ *  优先级：用户上传的 > 内置消消乐.mp3 */
 export async function loadCustomBGM() {
   try {
+    // 1. 先查用户上传的自定义 BGM
     const { getBGMBlob } = await import('./bgm-store.js');
     const blob = await getBGMBlob();
     if (blob) {
       setCustomBGM(blob);
+      useCustomBGM = true;
       return true;
     }
-  } catch (e) { /* 静默降级 */ }
+  } catch (e) { /* IndexedDB 不可用，继续尝试内置 */ }
+
+  // 2. 加载内置消消乐.mp3 作为默认 BGM
+  try {
+    const resp = await fetch('/sounds/bgm.mp3');
+    if (resp.ok) {
+      const blob = await resp.blob();
+      setCustomBGM(blob);
+      useCustomBGM = true;
+      return true;
+    }
+  } catch (e) { /* 静默降级到程序化 BGM */ }
   return false;
 }
 
