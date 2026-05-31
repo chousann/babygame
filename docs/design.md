@@ -161,6 +161,7 @@ export function getTrackCount() { ... }     // 返回 3
 | 0 | 欢乐曲 | 🎵 | 欢快明亮 | C大调五声 (C D E G A) | sine | 中速 0.35s/音符 |
 | 1 | 摇篮曲 | 🌙 | 柔和安静 | F大调 (F G A C D) | sine | 慢速 0.5s/音符，低八度 |
 | 2 | 跳跃曲 | 🎹 | 活泼跳跃 | G大调 (G A B D E) | triangle | 轻快 0.25s/音符 |
+| 3 | 消消乐 | 💎 | 休闲消除 | C大调 | triangle | 快速 0.18s/音符，弹跳节奏 |
 
 切换方式：长按 BGM 按钮 0.5 秒切换下一首，显示 toast 提示曲目名称。
 

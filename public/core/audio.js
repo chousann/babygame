@@ -171,6 +171,50 @@ const BGM_TRACKS = [
       { freq: 392, dur: 0.4 },   // G4（收尾）
     ],
   },
+  {
+    name: '消消乐',
+    icon: '💎',
+    noteInterval: 0.18,
+    waveType: 'triangle',
+    volume: 0.07,
+    // C大调 — 消消乐风格：欢快弹跳、短促连音、重复动机
+    // 模拟休闲消除类游戏的标志性旋律
+    notes: [
+      // 第一乐句：上行跳跃
+      { freq: 523, dur: 0.18 },  // C5
+      { freq: 659, dur: 0.18 },  // E5
+      { freq: 784, dur: 0.12 },  // G5
+      { freq: 880, dur: 0.18 },  // A5
+      { freq: 784, dur: 0.12 },  // G5
+      { freq: 659, dur: 0.18 },  // E5
+      { freq: 523, dur: 0.12 },  // C5
+      { freq: 587, dur: 0.24 },  // D5
+      // 第二乐句：下行回落
+      { freq: 784, dur: 0.18 },  // G5
+      { freq: 698, dur: 0.12 },  // F5
+      { freq: 659, dur: 0.18 },  // E5
+      { freq: 587, dur: 0.12 },  // D5
+      { freq: 523, dur: 0.18 },  // C5
+      { freq: 440, dur: 0.12 },  // A4
+      { freq: 523, dur: 0.24 },  // C5
+      // 第三乐句：欢快跳音
+      { freq: 659, dur: 0.12 },  // E5
+      { freq: 659, dur: 0.12 },  // E5（重复强调）
+      { freq: 784, dur: 0.18 },  // G5
+      { freq: 880, dur: 0.12 },  // A5
+      { freq: 1047, dur: 0.24 }, // C6（高音亮起）
+      { freq: 880, dur: 0.12 },  // A5
+      { freq: 784, dur: 0.18 },  // G5
+      { freq: 659, dur: 0.12 },  // E5
+      // 第四乐句：收尾回主音
+      { freq: 523, dur: 0.18 },  // C5
+      { freq: 587, dur: 0.12 },  // D5
+      { freq: 659, dur: 0.18 },  // E5
+      { freq: 523, dur: 0.12 },  // C5
+      { freq: 440, dur: 0.18 },  // A4
+      { freq: 523, dur: 0.35 },  // C5（收尾长音）
+    ],
+  },
 ];
 
 function playBGMCycle() {
