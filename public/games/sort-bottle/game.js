@@ -304,7 +304,7 @@ function setupDrag(el) {
     const bRect = body.getBoundingClientRect();
     const elRect = itemEl.getBoundingClientRect();
 
-    const GRAVITY = 120;
+    const GRAVITY = 480;
     const BOUNCE_FACTOR = 0.45;
     const SETTLE_THRESHOLD = 15;
     const ITEM_H = 42;
@@ -371,7 +371,7 @@ function setupDrag(el) {
     const bRect = body.getBoundingClientRect();
     const elRect = itemEl.getBoundingClientRect();
 
-    const GRAVITY = 120;
+    const GRAVITY = 240;
     const REJECT_SPEED = -220;   // 弹出的初始向上速度
     const bowlTopY = bRect.top;
 
@@ -433,7 +433,7 @@ function setupDrag(el) {
     const elRect = itemEl.getBoundingClientRect();
     const floorY = window.innerHeight - 20;
 
-    const GRAVITY = 120;
+    const GRAVITY = 240;
     const BOUNCE_FACTOR = 0.3;
 
     let y = elRect.top;
