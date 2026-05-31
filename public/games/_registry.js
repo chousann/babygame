@@ -5,4 +5,5 @@ export const GAMES = [
   { key: 'shapes',      name: '形状认知', icon: '🔷', path: 'games/shapes/index.html' },
   { key: 'counting',    name: '数数游戏', icon: '🔢', path: 'games/counting/index.html' },
   { key: 'sort-bottle', name: '归类装瓶', icon: '🏺', path: 'games/sort-bottle/index.html' },
+  { key: 'magnet-letter', name: '磁力字母', icon: '🧲', path: 'games/magnet-letter/index.html' },
 ];

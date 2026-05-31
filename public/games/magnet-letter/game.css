@@ -1,0 +1,104 @@
+/* === 磁力字母 === */
+
+/* 内容靠顶排列，场地撑满剩余空间 */
+#game-area {
+  position: relative;
+  justify-content: flex-start !important;
+}
+
+.round-info {
+  text-align: center;
+  font-size: 13px;
+  color: #aaa;
+  padding: 2px 0;
+  flex-shrink: 0;
+}
+
+.instruction {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-primary);
+  padding: 4px 6px;
+  flex-shrink: 0;
+}
+
+/* === 游戏场地 — 撑满剩余空间 === */
+.magnet-field {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #f0f4ff 0%, #e8eeff 100%);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+/* === 字母卡片 === */
+.letter-card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: white;
+  font-weight: 800;
+  font-family: 'Nunito', sans-serif;
+  color: var(--color-primary);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transition: transform 0.15s, box-shadow 0.2s;
+  animation: cardFloat 3s ease-in-out infinite;
+}
+
+.letter-card:nth-child(2n)   { animation-delay: 0.4s; }
+.letter-card:nth-child(3n)   { animation-delay: 0.8s; }
+.letter-card:nth-child(5n+1) { animation-delay: 1.2s; }
+
+@keyframes cardFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* 拖拽中 */
+.letter-card.dragging {
+  animation: none;
+  z-index: 100;
+  transform: scale(1.15);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+  cursor: grabbing;
+}
+
+/* 磁力吸引（相同字母） */
+.letter-card.magnet-pull {
+  animation: none;
+  box-shadow: 0 0 24px 8px rgba(81, 207, 102, 0.5);
+  border: 3px solid var(--color-success);
+  background: #f0fff0;
+  color: var(--color-success);
+  z-index: 50;
+  filter: brightness(1.1);
+}
+
+/* 排斥（不同字母） */
+.letter-card.magnet-repel {
+  box-shadow: 0 0 20px 6px rgba(255, 107, 107, 0.5);
+  border: 3px solid #e74c3c;
+  background: #fff0f0;
+  color: #e74c3c;
+  z-index: 50;
+}
+
+/* 合并动画 */
+.letter-card.merging {
+  animation: none;
+  z-index: 100;
+}
+
+/* 已配对 */
+.letter-card.matched {
+  display: none;
+}
