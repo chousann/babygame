@@ -1,15 +1,17 @@
 .animals-grid {
   display: grid;
-  gap: 10px;
-  padding: 16px;
+  gap: 8px;
+  padding: 8px;
+  width: 100%;
   max-width: 500px;
-  margin: 16px auto;
+  margin: 4px auto;
   justify-items: center;
 }
 
 .card {
-  width: 80px;
-  height: 100px;
+  width: 100%;
+  max-width: 95px;
+  aspect-ratio: 5 / 6;
   perspective: 600px;
   cursor: pointer;
 }
@@ -48,16 +50,16 @@
 .card-front::after {
   content: '✨';
   position: absolute;
-  font-size: 16px;
-  bottom: 6px;
-  right: 6px;
+  font-size: 14px;
+  bottom: 4px;
+  right: 4px;
   opacity: 0.6;
 }
 
 .card-back {
   background: white;
   transform: rotateY(180deg);
-  font-size: 44px;
+  font-size: 46px;
 }
 
 .card.matched .card-back {
@@ -71,6 +73,6 @@
 .card.flipped { pointer-events: none; }
 
 @media (min-width: 400px) {
-  .card { width: 90px; height: 110px; }
-  .card-back { font-size: 50px; }
+  .card { max-width: 100px; }
+  .card-back { font-size: 52px; }
 }

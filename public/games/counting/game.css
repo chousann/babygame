@@ -1,9 +1,9 @@
 .counting-display {
   position: relative;
-  width: 90%;
-  max-width: 400px;
-  height: 200px;
-  margin: 20px auto;
+  width: 92%;
+  max-width: 420px;
+  height: 180px;
+  margin: 8px auto;
   background: linear-gradient(180deg, #fff3e0 0%, #ffe0b2 100%);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
@@ -12,7 +12,7 @@
 
 .counting-item {
   position: absolute;
-  font-size: 40px;
+  font-size: 42px;
   opacity: 0;
 }
 
@@ -23,16 +23,16 @@
 .counting-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 20px;
+  gap: 10px;
+  padding: 14px;
   justify-content: center;
   align-items: center;
-  min-height: 140px;
+  min-height: 120px;
   background: linear-gradient(180deg, #fff3e0 0%, #ffe0b2 100%);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  margin: 16px auto;
-  max-width: 400px;
+  margin: 8px auto;
+  max-width: 420px;
 }
 
 .counting-row .counting-item {
@@ -42,23 +42,23 @@
 
 .counting-question {
   text-align: center;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--color-primary);
-  padding: 8px;
+  padding: 4px;
 }
 
 /* 数字标签行 */
 .number-line {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   justify-content: center;
-  padding: 4px;
-  min-height: 28px;
+  padding: 2px;
+  min-height: 24px;
 }
 
 .count-number {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--color-blue);
   opacity: 0;
@@ -73,15 +73,15 @@
 
 .number-buttons {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   justify-content: center;
-  padding: 20px;
+  padding: 14px;
   flex-wrap: wrap;
 }
 
 .number-btn {
-  width: 70px;
-  height: 70px;
+  width: 72px;
+  height: 72px;
   border: 3px solid #e8dcc8;
   border-radius: 50%;
   background: white;
@@ -105,14 +105,14 @@
 
 .round-info {
   text-align: center;
-  font-size: 16px;
-  color: #888;
-  margin-top: 8px;
+  font-size: 13px;
+  color: #aaa;
+  padding: 2px 0;
 }
 
 .target-emoji {
   text-align: center;
-  font-size: 16px;
+  font-size: 15px;
   color: #888;
-  padding: 4px;
+  padding: 2px;
 }

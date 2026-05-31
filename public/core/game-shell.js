@@ -1,6 +1,6 @@
 import { LEVELS, DEFAULT_LEVEL } from './difficulty.js';
 import * as audio from './audio.js';
-import { starBurst, ripple, bubbles, burstParticles } from './animations.js';
+import { starBurst, ripple, burstParticles } from './animations.js';
 
 let shellContainer = null;
 let cleanupFn = null;
@@ -11,14 +11,11 @@ let stars = 0;
 let combo = 0;
 let maxCombo = 0;
 let starEl = null;
-let comboEl = null;
 
 export function addStar(count = 1) {
   stars += count;
   updateStarUI();
-  if (starEl) {
-    starBurst(starEl, 6);
-  }
+  if (starEl) starBurst(starEl, 6);
 }
 
 export function addCombo() {
@@ -28,10 +25,7 @@ export function addCombo() {
   return combo;
 }
 
-export function resetCombo() {
-  combo = 0;
-}
-
+export function resetCombo() { combo = 0; }
 export function getStars() { return stars; }
 export function getMaxCombo() { return maxCombo; }
 
@@ -52,19 +46,16 @@ function updateStarUI() {
 
 function showCombo(count) {
   if (!gameAreaEl) return;
-  // 移除旧的
   const old = gameAreaEl.querySelector('.combo-display');
   if (old) old.remove();
 
   const el = document.createElement('div');
   el.className = 'combo-display';
-  const size = Math.min(20 + count * 2, 32);
-  el.style.fontSize = size + 'px';
+  el.style.fontSize = Math.min(20 + count * 2, 32) + 'px';
   el.innerHTML = count >= 5 ? `🔥 超级连击 ×${count}! 🔥` : `🔥 连击 ×${count}!`;
 
   gameAreaEl.style.position = 'relative';
   gameAreaEl.insertBefore(el, gameAreaEl.firstChild);
-
   burstParticles(window.innerWidth / 2, 80, count >= 5 ? 20 : 10);
 
   setTimeout(() => {
@@ -76,17 +67,14 @@ function showCombo(count) {
 
 // --- 背景气泡装饰 ---
 function createBGBubbles() {
-  // 移除旧的
   document.querySelectorAll('.bg-bubble').forEach(b => b.remove());
-
   const colors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#CC5DE8', '#339AF0', '#FF922B', '#51CF66'];
   for (let i = 0; i < 10; i++) {
     const bubble = document.createElement('div');
     bubble.className = 'bg-bubble';
     const size = 15 + Math.random() * 40;
     bubble.style.cssText = `
-      width: ${size}px;
-      height: ${size}px;
+      width: ${size}px; height: ${size}px;
       left: ${Math.random() * 100}%;
       background: ${colors[Math.floor(Math.random() * colors.length)]};
       animation-duration: ${8 + Math.random() * 12}s;
@@ -124,6 +112,72 @@ export function renderShell(container, { title, onBack, onDifficultyChange }) {
   starEl.textContent = `⭐×${stars}`;
   rightGroup.appendChild(starEl);
 
+  // 难度设置按钮 + 折叠菜单
+  let currentLevel = DEFAULT_LEVEL;
+  let dropdownOpen = false;
+
+  const settingsBtn = document.createElement('button');
+  settingsBtn.className = 'btn-settings';
+  settingsBtn.setAttribute('aria-label', '难度设置');
+  settingsBtn.textContent = '⚙️';
+
+  const dropdown = document.createElement('div');
+  dropdown.className = 'difficulty-dropdown hidden';
+
+  LEVELS.forEach(level => {
+    const item = document.createElement('button');
+    item.className = 'difficulty-item' + (level.key === currentLevel ? ' active' : '');
+    item.dataset.level = level.key;
+    item.innerHTML = `<span class="diff-icon">${level.icon}</span><span class="diff-name">${level.name}</span><span class="diff-check">${level.key === currentLevel ? '✓' : ''}</span>`;
+
+    item.addEventListener('click', () => {
+      if (level.key === currentLevel) {
+        closeDropdown();
+        return;
+      }
+      currentLevel = level.key;
+      // 更新选中状态
+      dropdown.querySelectorAll('.difficulty-item').forEach(b => {
+        b.classList.remove('active');
+        b.querySelector('.diff-check').textContent = '';
+      });
+      item.classList.add('active');
+      item.querySelector('.diff-check').textContent = '✓';
+
+      audio.playLevelUp();
+      closeDropdown();
+      resetSession();
+      if (onDifficultyChange) onDifficultyChange(level.key);
+    });
+
+    dropdown.appendChild(item);
+  });
+
+  function closeDropdown() {
+    dropdownOpen = false;
+    dropdown.classList.add('hidden');
+    settingsBtn.classList.remove('active');
+  }
+
+  function toggleDropdown(e) {
+    e.stopPropagation();
+    dropdownOpen = !dropdownOpen;
+    dropdown.classList.toggle('hidden', !dropdownOpen);
+    settingsBtn.classList.toggle('active', dropdownOpen);
+  }
+
+  settingsBtn.addEventListener('click', toggleDropdown);
+
+  // 点击外部关闭菜单
+  const outsideClickHandler = (e) => {
+    if (dropdownOpen && !dropdown.contains(e.target)) {
+      closeDropdown();
+    }
+  };
+
+  rightGroup.appendChild(settingsBtn);
+  rightGroup.appendChild(dropdown);
+
   // 音效按钮
   const audioBtn = document.createElement('button');
   audioBtn.className = 'btn-audio';
@@ -140,37 +194,7 @@ export function renderShell(container, { title, onBack, onDifficultyChange }) {
   header.appendChild(titleDiv);
   header.appendChild(rightGroup);
 
-  // 难度选择栏
-  const diffBar = document.createElement('div');
-  diffBar.className = 'difficulty-bar';
-
-  let currentLevel = DEFAULT_LEVEL;
-
-  LEVELS.forEach(level => {
-    const btn = document.createElement('button');
-    btn.className = 'difficulty-btn' + (level.key === currentLevel ? ' active' : '');
-    btn.dataset.level = level.key;
-    btn.innerHTML = `
-      ${level.icon}
-      <span class="difficulty-label">${level.name}</span>
-    `;
-
-    const handler = () => {
-      if (level.key === currentLevel) return;
-      currentLevel = level.key;
-      diffBar.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      audio.playLevelUp();
-      resetSession();
-      if (onDifficultyChange) onDifficultyChange(level.key);
-    };
-
-    btn.addEventListener('click', handler);
-    diffBar.appendChild(btn);
-  });
-
   container.appendChild(header);
-  container.appendChild(diffBar);
 
   // 返回按钮
   const backHandler = () => {
@@ -189,12 +213,13 @@ export function renderShell(container, { title, onBack, onDifficultyChange }) {
   // 背景气泡
   createBGBubbles();
 
-  // 禁止双指缩放（JS最后防线）
+  // 禁止双指缩放
   const pinchGuard = (e) => {
     if (e.touches && e.touches.length > 1) e.preventDefault();
   };
   document.addEventListener('touchstart', pinchGuard, { passive: false });
   document.addEventListener('touchmove', pinchGuard, { passive: false });
+  document.addEventListener('click', outsideClickHandler);
 
   updateStarUI();
 
@@ -202,6 +227,7 @@ export function renderShell(container, { title, onBack, onDifficultyChange }) {
     backBtn.removeEventListener('click', backHandler);
     document.removeEventListener('touchstart', pinchGuard);
     document.removeEventListener('touchmove', pinchGuard);
+    document.removeEventListener('click', outsideClickHandler);
     audio.stopBGM();
     document.querySelectorAll('.bg-bubble').forEach(b => b.remove());
   };
@@ -216,10 +242,8 @@ export function destroyShell() {
   starEl = null;
 }
 
-/** 设置 gameArea 引用，用于涟漪和连击显示 */
 export function setGameArea(el) {
   gameAreaEl = el;
-  // 全局点击涟漪
   el.addEventListener('click', (e) => {
     ripple(el, e.clientX, e.clientY);
   });

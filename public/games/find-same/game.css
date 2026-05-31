@@ -1,9 +1,10 @@
 .find-same-scene {
   display: grid;
-  gap: 10px;
-  padding: 20px;
+  gap: 8px;
+  padding: 10px;
+  width: 100%;
   max-width: 400px;
-  margin: 20px auto;
+  margin: 6px auto;
   justify-items: center;
   background: linear-gradient(180deg, #e8f5e9 0%, #c8e6c9 100%);
   border-radius: var(--radius-card);
@@ -11,12 +12,13 @@
 }
 
 .find-same-cell {
-  width: 80px;
-  height: 80px;
+  width: 100%;
+  max-width: 85px;
+  aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 48px;
+  font-size: 50px;
   border-radius: 16px;
   background: white;
   box-shadow: var(--shadow-card);
@@ -30,7 +32,7 @@
 }
 
 .find-same-cell.empty .hint {
-  font-size: 48px;
+  font-size: 50px;
   opacity: 0.25;
 }
 
@@ -43,22 +45,22 @@
 
 .find-same-options {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   justify-content: center;
-  padding: 20px;
+  padding: 12px;
   flex-wrap: wrap;
 }
 
 .find-same-option {
-  width: 80px;
-  height: 80px;
+  width: 85px;
+  height: 85px;
   border: 3px solid #e8dcc8;
   border-radius: 16px;
   background: white;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 48px;
+  font-size: 50px;
   box-shadow: var(--shadow-card);
   touch-action: none;
   transition: transform 0.15s;
@@ -80,7 +82,7 @@
 
 .round-info {
   text-align: center;
-  font-size: 16px;
-  color: #888;
-  margin-top: 8px;
+  font-size: 13px;
+  color: #aaa;
+  padding: 2px 0;
 }
